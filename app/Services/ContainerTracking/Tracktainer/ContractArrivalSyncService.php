@@ -142,6 +142,7 @@ final class ContractArrivalSyncService
 
         if ($persist) {
             $contract->forceFill(['eta_date' => $arrival])->saveQuietly();
+            $this->propagateToItems($contract, $arrival);
         }
 
         return [
@@ -149,6 +150,17 @@ final class ContractArrivalSyncService
             'container' => $contract->container_number,
             'eta_date' => $arrival,
         ];
+    }
+
+    /**
+     * The tracker always wins over a manually applied ETA — on the contract and
+     * on every item. The admin list reads COALESCE(items.eta_date,
+     * contracts.eta_date), so leaving an item behind would keep hiding the
+     * tracker value on screen.
+     */
+    private function propagateToItems(Contract $contract, string $arrival): void
+    {
+        $contract->items()->update(['eta_date' => $arrival]);
     }
 
     /**

@@ -10,9 +10,9 @@ namespace App\Services\ContainerTracking\Tracktainer;
  * Priority:
  *   1. Latest ACT movement with an arrival code (ARRI / DISCH) — the real date
  *      the vessel arrived / was discharged at destination.
- *   2. The shipment `eta` attribute when status is ARRIVED or COMPLETED —
- *      carrier-confirmed arrival date when movement detail is missing.
- *   3. null — still in transit (or no arrival signal at all).
+ *   2. The shipment `eta` attribute — carrier forecast, used both when the
+ *      vessel has arrived (movement detail missing) and while it is still in
+ *      transit so ETA revisions reach contracts.eta_date automatically.
  *
  * Pure function of the payload: no HTTP, no persistence.
  */
@@ -40,12 +40,10 @@ final class ArrivalDateExtractor
             return $actual;
         }
 
-        if (in_array($status, ['ARRIVED', 'COMPLETED'], true)) {
-            $eta = $attributes['eta'] ?? null;
+        $eta = $attributes['eta'] ?? null;
 
-            if (is_string($eta) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $eta) === 1) {
-                return $eta;
-            }
+        if (is_string($eta) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $eta) === 1) {
+            return $eta;
         }
 
         return null;

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import { ArrowLeft, ClipboardList, Ship, MessageSquare, Star } from 'lucide-vue-next';
@@ -20,7 +20,9 @@ const activeTab = ref('details');
 // ─── Finalized flag (TabTracking computes the progress itself) ────────────────
 const isFinalized = computed(() => (props.process?.status || '').toLowerCase().includes('finalizado'));
 
-// ─── Track & Trace (fetched on demand, only when the tab opens) ──────────────
+// ─── Track & Trace ────────────────────────────────────────────────────────────
+// Fetched as soon as the page mounts: both the details card and the tracking
+// tab render from the same payload, so the two screens can never disagree.
 const tracking = ref({ state: 'idle', data: null, message: null, refreshing: false });
 
 const fetchTracking = async (force = false) => {
@@ -54,6 +56,8 @@ const fetchTracking = async (force = false) => {
 };
 
 const refreshTracking = () => fetchTracking(true);
+
+onMounted(() => fetchTracking());
 
 watch(activeTab, (tab) => {
   if (tab === 'tracking') fetchTracking();
@@ -119,6 +123,7 @@ const tabs = [
         <TabDetails
           v-if="activeTab === 'details'"
           :process="process"
+          :tracking="tracking"
           @go-tracking="activeTab = 'tracking'"
         />
 

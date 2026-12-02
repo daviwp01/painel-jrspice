@@ -4,7 +4,7 @@ import {
   Ship, MapPin, Navigation, Calendar, RefreshCw, CheckCircle,
   AlertTriangle, Loader2, SearchX, Inbox, ExternalLink,
 } from 'lucide-vue-next';
-import { formatDate, getShipmentProgress, getRemainingDays, getTrackingStatusLabel } from '@/Utils/contracts';
+import { useShipmentRoute } from '@/Composables/useShipmentRoute';
 
 const props = defineProps({
   process: { type: Object, required: true },
@@ -17,70 +17,14 @@ const props = defineProps({
 
 const emit = defineEmits(['refresh']);
 
-const data = computed(() => props.tracking?.data || null);
-const state = computed(() => props.tracking?.state || 'idle');
-
-const isDate = (value) => Boolean(value) && !Number.isNaN(new Date(`${String(value).slice(0, 10)}T00:00:00`).getTime());
-
-// Real port when the carrier provides one, otherwise the country it reported,
-// otherwise the contract's own parties — never an invented port name.
-const originPort = computed(() =>
-  data.value?.origin?.port || data.value?.origin?.country || props.process.exporter?.country || '—');
-
-/** Events in chronological order — the carrier history drives position and ETA. */
-const sortedEvents = computed(() => {
-  const list = (data.value?.events || []).filter((event) => event.date);
-  return [...list].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-});
-
-/** Where the container is right now: the latest event that already happened. */
-const currentEvent = computed(() => {
-  const now = Date.now();
-  const past = sortedEvents.value.filter((event) => new Date(event.date).getTime() <= now);
-  return past.length ? past[past.length - 1] : null;
-});
-
-const currentLocation = computed(() => currentEvent.value?.location || null);
-
-/** Final destination: what the carrier declared, else the last port of the history. */
-const finalDestination = computed(() =>
-  data.value?.destination?.port
-  || sortedEvents.value[sortedEvents.value.length - 1]?.location
-  || props.process.importer?.country
-  || '—');
-
-/** When it arrives: declared ETA, else the last upcoming event, else the contract ETA. */
-const arrivalDate = computed(() => {
-  if (data.value?.destination?.eta) return data.value.destination.eta;
-
-  const now = Date.now();
-  const upcoming = sortedEvents.value.filter((event) => new Date(event.date).getTime() > now);
-
-  return upcoming.length ? upcoming[upcoming.length - 1].date : props.process.eta_date || null;
-});
-
-const vesselName = computed(() => data.value?.vessel?.name || null);
-const voyageNumber = computed(() => data.value?.vessel?.voyage || null);
+const {
+  data, state, isDate, sortedEvents, currentEvent, currentLocation,
+  originPort, finalDestination, arrivalDate, effectiveEtd, effectiveEta,
+  shipmentProgress, remainingDays, trackingSituationKey, vesselName, voyageNumber,
+  formatDate,
+} = useShipmentRoute(() => props.process, () => props.tracking);
 
 const isFinalized = computed(() => (props.process.status || '').toLowerCase().includes('finalizado'));
-
-/**
- * Dates come from the carrier when it reports them, otherwise from the
- * contract. Using only the contract made the bar sit at 0% even with a live
- * ETA on the screen.
- */
-const effectiveEtd = computed(() => props.process.etd_date || data.value?.origin?.departure || null);
-const effectiveEta = computed(() => arrivalDate.value);
-
-const shipmentProgress = computed(() =>
-  getShipmentProgress({
-    etd_date: effectiveEtd.value,
-    eta_date: effectiveEta.value,
-    status: props.process.status,
-  }));
-
-const remainingDays = computed(() =>
-  getRemainingDays({ eta_date: effectiveEta.value, status: props.process.status }));
 
 // The bar animates from zero on first paint.
 const displayProgress = ref(0);
@@ -133,8 +77,8 @@ const milestones = computed(() => [
   {
     title: 'Scheduled arrival (ETA)',
     description: 'Estimated arrival date at the destination port.',
-    date: props.process.eta_date,
-    done: Boolean(props.process.eta_date) && new Date(`${props.process.eta_date}T00:00:00`) < new Date(),
+    date: effectiveEta.value ? String(effectiveEta.value).slice(0, 10) : null,
+    done: Boolean(effectiveEta.value) && new Date(`${String(effectiveEta.value).slice(0, 10)}T00:00:00`) < new Date(),
   },
   {
     title: 'Process finalized',
@@ -258,7 +202,7 @@ const carrierName = computed(() => data.value?.carrier_name || props.process.shi
                 </h4>
                 <p class="text-[10px] font-bold text-slate-500 font-mono uppercase mt-1">
                   <template v-if="currentEvent">
-                    {{ currentEvent.description }} · {{ formatDate(currentEvent.date) }}
+                    {{ $t(currentEvent.description) }} · {{ formatDate(currentEvent.date) }}
                   </template>
                   <template v-else>—</template>
                 </p>
@@ -307,7 +251,7 @@ const carrierName = computed(() => data.value?.carrier_name || props.process.shi
                   <Navigation class="w-3 h-3 text-blue-400" />{{ $t('Situation') }}
                 </p>
                 <p class="text-xs font-bold text-slate-200 mt-1.5">
-                  {{ state === 'ok' ? $t(getTrackingStatusLabel(data?.status)) : $t('No carrier data') }}
+                  {{ $t(trackingSituationKey) }}
                 </p>
               </div>
               <div class="p-3 bg-slate-800/40 rounded-xl border border-slate-800/60">

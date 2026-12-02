@@ -121,19 +121,19 @@ const changePage = (url) => {
           :countries="countries"
         />
 
-        <div class="overflow-x-auto flex-1">
-          <table class="w-full text-left border-collapse min-w-[900px]">
+        <div class="overflow-x-auto flex-1 relative">
+          <table class="w-full text-left border-collapse">
             <thead>
               <tr class="border-b border-slate-100 bg-slate-50">
-                <th class="px-4 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ $t('Date') }}</th>
-                <th class="px-4 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ $t('Contract No.') }}</th>
-                <th class="px-4 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-center">{{ $t('Type') }}</th>
-                <th class="px-4 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ $t('Product') }}</th>
-                <th class="px-4 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">{{ $t('Quantity') }}</th>
-                <th class="px-4 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">{{ $t('Price/ton US$') }}</th>
-                <th class="px-4 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ $t('STATUS') }}</th>
-                <th class="px-4 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ $t('ETD') }}</th>
-                <th class="px-4 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ $t('ETA') }}</th>
+                <th class="px-5 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ $t('Date') }}</th>
+                <th class="px-5 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ $t('Contract No.') }}</th>
+                <th class="px-5 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-center">{{ $t('Type') }}</th>
+                <th class="px-5 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ $t('Product') }}</th>
+                <th class="px-5 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">{{ $t('Quantity') }}</th>
+                <th class="px-5 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">{{ $t('Price/ton US$') }}</th>
+                <th class="px-5 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ $t('STATUS') }}</th>
+                <th class="px-5 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ $t('ETD') }}</th>
+                <th class="px-5 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ $t('ETA') }}</th>
                 <th class="w-14"></th>
               </tr>
             </thead>
@@ -145,17 +145,17 @@ const changePage = (url) => {
                 @click="router.visit(route('my-products.show', contract.id))"
                 class="hover:bg-blue-50/50 cursor-pointer transition-colors duration-100 group"
               >
-                <td class="px-4 py-2.5 text-sm font-semibold text-slate-600 whitespace-nowrap tabular-nums">
+                <td class="px-5 py-2.5 text-sm font-semibold text-slate-600 whitespace-nowrap tabular-nums">
                   {{ formatDate(contract.date) }}
                 </td>
 
-                <td class="px-4 py-2.5 whitespace-nowrap">
+                <td class="px-5 py-2.5 whitespace-nowrap">
                   <span class="text-sm font-bold text-blue-600 group-hover:text-blue-700 transition-colors">
                     {{ contract.contract_number || '—' }}
                   </span>
                 </td>
 
-                <td class="px-4 py-2.5 whitespace-nowrap text-center">
+                <td class="px-5 py-2.5 whitespace-nowrap text-center">
                   <span
                     class="inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-black uppercase tracking-wider border"
                     :class="getOperationSigla(contract).class"
@@ -163,19 +163,19 @@ const changePage = (url) => {
                   >{{ getOperationSigla(contract).sigla }}</span>
                 </td>
 
-                <td class="px-4 py-2.5 text-sm font-semibold text-slate-800 max-w-[240px] truncate">
+                <td class="px-5 py-2.5 text-sm font-semibold text-slate-800 max-w-[240px] truncate">
                   <span :title="contract.product?.name">{{ contract.product?.name || '—' }}</span>
                 </td>
 
-                <td class="px-4 py-2.5 text-sm font-bold text-slate-800 text-right tabular-nums whitespace-nowrap">
+                <td class="px-5 py-2.5 text-sm font-bold text-slate-800 text-right tabular-nums whitespace-nowrap">
                   {{ contract.quantity_tons ? Number(contract.quantity_tons).toLocaleString(getBcp47Locale(), { maximumFractionDigits: 3 }) : '—' }}
                 </td>
 
-                <td class="px-4 py-2.5 text-sm font-bold text-slate-800 text-right tabular-nums whitespace-nowrap">
+                <td class="px-5 py-2.5 text-sm font-bold text-slate-800 text-right tabular-nums whitespace-nowrap">
                   {{ contract.price_per_ton_usd ? `$ ${Number(contract.price_per_ton_usd).toLocaleString(getBcp47Locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—' }}
                 </td>
 
-                <td class="px-4 py-2.5 whitespace-nowrap">
+                <td class="px-5 py-2.5 whitespace-nowrap">
                   <span
                     v-if="contract.status"
                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold normal-case border"
@@ -187,12 +187,12 @@ const changePage = (url) => {
                   <span v-else class="text-sm text-slate-300 font-medium">—</span>
                 </td>
 
-                <td class="px-4 py-2.5 text-sm font-semibold text-slate-600 whitespace-nowrap tabular-nums">
+                <td class="px-5 py-2.5 text-sm font-semibold text-slate-600 whitespace-nowrap tabular-nums">
                   {{ formatDate(contract.etd_date) }}
                 </td>
 
                 <td
-                  class="px-4 py-2.5 text-sm whitespace-nowrap tabular-nums"
+                  class="px-5 py-2.5 text-sm whitespace-nowrap tabular-nums"
                   :class="isEtaOverdue(contract) ? 'font-bold text-rose-500 bg-rose-50/30' : 'font-semibold text-slate-600'"
                 >
                   {{ formatDate(contract.eta_date) }}
@@ -227,7 +227,7 @@ const changePage = (url) => {
 
         <div
           v-if="exportProcesses.links?.length > 3"
-          class="px-5 py-4 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between gap-4"
+          class="px-5 py-4 border-t border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-4 rounded-b-3xl"
         >
           <p class="text-xs font-bold text-slate-500">
             {{ $t('Showing') }}

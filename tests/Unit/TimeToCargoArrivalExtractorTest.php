@@ -35,7 +35,7 @@ class TimeToCargoArrivalExtractorTest extends TestCase
         $this->assertContains('MSDU8368827', $result['references']);
     }
 
-    public function test_ignores_estimated_arrival_events(): void
+    public function test_estimated_arrival_event_is_used_as_forecast(): void
     {
         $result = $this->extractor->extract([
             'shipment_status' => 'IN_TRANSIT',
@@ -48,7 +48,7 @@ class TimeToCargoArrivalExtractorTest extends TestCase
             'summary' => ['pod' => ['date' => '2026-12-13T00:00:00']],
         ]);
 
-        $this->assertSame([], $result['arrivals']);
+        $this->assertSame('2026-12-13', $result['arrivals']['MSDU8368827']);
     }
 
     public function test_falls_back_to_pod_date_when_delivered(): void
@@ -65,7 +65,7 @@ class TimeToCargoArrivalExtractorTest extends TestCase
         $this->assertSame('2026-11-20', $result['arrivals']['MSDU8368827']);
     }
 
-    public function test_in_transit_without_actual_has_no_arrival(): void
+    public function test_in_transit_without_actual_falls_back_to_pod_forecast(): void
     {
         $result = $this->extractor->extract([
             'shipment_status' => 'IN_TRANSIT',
@@ -78,7 +78,7 @@ class TimeToCargoArrivalExtractorTest extends TestCase
             'summary' => ['pod' => ['date' => '2026-12-13T00:00:00']],
         ]);
 
-        $this->assertSame([], $result['arrivals']);
+        $this->assertSame('2026-12-13', $result['arrivals']['MSDU8368827']);
     }
 
     public function test_collects_booking_and_bl_references(): void

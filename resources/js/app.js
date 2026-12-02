@@ -28,9 +28,12 @@ createInertiaApp({
                     if (parts.length === 2) return parts.pop().split(';').shift();
                     return 'pt_BR';
                 })(),
-                resolve: lang => {
+                resolve: (lang) => {
                     const langs = import.meta.glob('../../lang/*.json', { eager: true });
-                    return langs[`../../lang/${lang}.json`].default;
+                    // Unknown/legacy cookie values must never crash the boot;
+                    // fall back to the default locale instead of throwing.
+                    return langs[`../../lang/${lang}.json`]?.default
+                        ?? langs['../../lang/pt_BR.json'].default;
                 }
             })
             .mount(el);

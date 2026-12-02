@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Contract;
 use App\Services\ContainerTracking\ContainerPrefixResolver;
 use App\Services\ContainerTracking\TrackingManager;
+use App\Services\ContainerTracking\Tracktainer\ContractArrivalSyncService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 
@@ -28,6 +29,7 @@ class ContainerTrackingController extends Controller
     public function __construct(
         private readonly TrackingManager $manager,
         private readonly ContainerPrefixResolver $resolver,
+        private readonly ContractArrivalSyncService $arrivalSync,
     ) {}
 
     /**
@@ -107,6 +109,8 @@ class ContainerTrackingController extends Controller
 
         $cached = $cache->get($cacheKey);
         if (is_array($cached)) {
+            $this->persistEta($contract, $cached);
+
             return $cached;
         }
 
@@ -125,7 +129,41 @@ class ContainerTrackingController extends Controller
             $cache->put($cacheKey, $payload, (int) config('tracking.cache.ttl', 60));
         }
 
+        $this->persistEta($contract, $payload);
+
         return $payload;
+    }
+
+    /**
+     * The live lookup is the same carrier truth the webhook/polling job uses —
+     * write destination.eta onto the contract so "Meus Produtos" and the admin
+     * list stop showing a stale date after the carrier revises its forecast.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function persistEta(?Contract $contract, array $payload): void
+    {
+        if ($contract === null || ($payload['state'] ?? null) !== TrackingDataDTO::STATE_OK) {
+            return;
+        }
+
+        $eta = data_get($payload, 'destination.eta');
+
+        if (! is_string($eta) || $eta === '') {
+            return;
+        }
+
+        $date = substr($eta, 0, 10);
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
+            return;
+        }
+
+        $this->arrivalSync->syncFromNormalized(
+            array_filter([(string) $contract->container_number]),
+            [strtoupper((string) $contract->container_number) => $date],
+            persist: true,
+        );
     }
 
     /**

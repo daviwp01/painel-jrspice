@@ -96,12 +96,77 @@ class ContractArrivalSyncTest extends TestCase
         $updated = $this->sync->syncShipment([
             'shipment_status' => 'IN_TRANSIT',
             'shipment_number' => 'MAEU1234567',
-            'eta' => '2026-12-15',
             'containers' => [],
         ]);
 
         $this->assertSame([], $updated);
         $this->assertNull($contract->fresh()->eta_date);
+    }
+
+    public function test_in_transit_eta_forecast_writes_eta(): void
+    {
+        $contract = $this->makeContract(null);
+
+        $updated = $this->sync->syncShipment([
+            'shipment_status' => 'IN_TRANSIT',
+            'shipment_number' => 'MAEU1234567',
+            'eta' => '2026-12-15',
+            'containers' => [],
+        ]);
+
+        $this->assertCount(1, $updated);
+        $this->assertSame('2026-12-15', $contract->fresh()->eta_date?->toDateString());
+    }
+
+    public function test_eta_update_overwrites_previous_forecast(): void
+    {
+        $contract = $this->makeContract('2026-12-01');
+
+        $updated = $this->sync->syncShipment([
+            'shipment_status' => 'IN_TRANSIT',
+            'shipment_number' => 'MAEU1234567',
+            'eta' => '2026-12-20',
+            'containers' => [],
+        ]);
+
+        $this->assertCount(1, $updated);
+        $this->assertSame('2026-12-20', $contract->fresh()->eta_date?->toDateString());
+    }
+
+    public function test_contract_eta_propagates_to_matching_items(): void
+    {
+        $contract = $this->makeContract(null);
+        $product = \App\Models\ContractProduct::firstOrCreate(
+            ['normalized_name' => 'alhogranulado'],
+            ['name' => 'Alho Granulado'],
+        );
+        \App\Models\ContractItem::create([
+            'contract_id' => $contract->id,
+            'position' => 1,
+            'product_id' => $product->id,
+            'quantity_tons' => 10,
+            'sales_usd' => 20000,
+            'eta_date' => null,
+        ]);
+        \App\Models\ContractItem::create([
+            'contract_id' => $contract->id,
+            'position' => 2,
+            'product_id' => $product->id,
+            'quantity_tons' => 5,
+            'sales_usd' => 10000,
+            'eta_date' => '2026-01-01',
+        ]);
+
+        $this->sync->syncShipment($this->arrivedAttributes('2026-09-25'));
+
+        $this->assertSame('2026-09-25', $contract->fresh()->eta_date?->toDateString());
+        // Tracker wins on every item — the admin list reads COALESCE(item, contract).
+        $this->assertSame(
+            ['2026-09-25', '2026-09-25'],
+            $contract->items()->orderBy('position')->pluck('eta_date')->map(
+                fn ($date) => $date?->toDateString()
+            )->all(),
+        );
     }
 
     public function test_unknown_container_is_ignored(): void

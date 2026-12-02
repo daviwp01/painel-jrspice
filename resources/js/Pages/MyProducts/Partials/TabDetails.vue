@@ -7,19 +7,23 @@ import {
   DollarSign, Tag, UserCheck, Truck, AlertCircle, Eye
 } from 'lucide-vue-next';
 import MediaPreviewModal from '@/Components/MediaPreviewModal.vue';
-import { getShipmentProgress, getRemainingDays } from '@/Utils/contracts';
+import { getStatusConfig } from '@/Utils/contracts';
+import { useShipmentRoute } from '@/Composables/useShipmentRoute';
 
 const props = defineProps({
   process: Object,
+  /** Same payload fetched by Show.vue — keeps this card in sync with the tracking tab. */
+  tracking: { type: Object, default: () => ({ state: 'idle', data: null, message: null }) },
 });
 
-// Everything shown here is derived from the contract itself.
-const originLabel = computed(() => props.process?.exporter?.country || '—');
-const destinationLabel = computed(() => props.process?.importer?.country || '—');
-const progress = computed(() => getShipmentProgress(props.process || {}));
-const remainingDays = computed(() => getRemainingDays(props.process || {}));
+const {
+  originPort, finalDestination, effectiveEtd, effectiveEta, shipmentProgress,
+  trackingSituationKey, isDate, formatDate,
+} = useShipmentRoute(() => props.process, () => props.tracking);
 
-const emit = defineEmits(['go-tracking']);
+const progress = computed(() => shipmentProgress.value);
+
+defineEmits(['go-tracking']);
 
 // ─── Modal Preview State ──────────────────────────────────────────────────────
 const showPreviewModal = ref(false);
@@ -36,26 +40,9 @@ const getFileIcon = (type) => {
   return FileText;
 };
 
-const formatDate = (d) => {
-  if (!d) return '—';
-  const date = new Date(d);
-  return isNaN(date.getTime()) ? d : date.toLocaleDateString(getBcp47Locale());
-};
-
 const formatCurrency = (val) => {
   if (!val && val !== 0) return '—';
   return `$${Number(val).toLocaleString(getBcp47Locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-};
-
-const getStatusConfig = (status) => {
-  if (!status) return { class: 'bg-slate-100 text-slate-600 border-slate-200', dot: 'bg-slate-400' };
-  const s = status.toLowerCase();
-  if (s.includes('finalizado'))                 return { class: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' };
-  if (s.includes('invoice'))                    return { class: 'bg-sky-50 text-sky-700 border-sky-200',             dot: 'bg-sky-500' };
-  if (s.includes('atraso') || s.includes('falta')) return { class: 'bg-rose-50 text-rose-700 border-rose-200',          dot: 'bg-rose-500' };
-  if (s.includes('transbordo') || s.includes('chegou')) return { class: 'bg-purple-50 text-purple-700 border-purple-200', dot: 'bg-purple-500' };
-  if (s.includes('embarcar'))                   return { class: 'bg-amber-50 text-amber-700 border-amber-200',        dot: 'bg-amber-500' };
-  return { class: 'bg-slate-100 text-slate-600 border-slate-200', dot: 'bg-slate-400' };
 };
 
 // Documentos reais enviados para este contrato (nenhum dado fictício).
@@ -162,7 +149,7 @@ const formatSize = (bytes) => {
             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ $t('Scheduled Arrival (ETA)') }}</p>
             <p class="text-sm font-bold text-slate-700 mt-0.5 flex items-center gap-1.5">
               <Calendar class="w-4 h-4 text-emerald-500" />
-              {{ formatDate(process.eta_date) }}
+              {{ isDate(effectiveEta) ? formatDate(effectiveEta) : '—' }}
             </p>
           </div>
 
@@ -229,13 +216,13 @@ const formatSize = (bytes) => {
             <div>
               <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-[8px] font-black text-blue-400 uppercase tracking-wider">{{ $t('Origin') }}</span>
               <h4 class="text-xs font-bold text-slate-200 mt-1 flex items-center gap-1.5">
-                <MapPin class="w-3.5 h-3.5 text-blue-400 shrink-0" />{{ originLabel }}
+                <MapPin class="w-3.5 h-3.5 text-blue-400 shrink-0" />{{ originPort }}
               </h4>
             </div>
             <div class="text-right">
               <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[8px] font-black text-emerald-400 uppercase tracking-wider">{{ $t('Destination') }}</span>
               <h4 class="text-xs font-bold text-slate-200 mt-1 flex items-center gap-1.5 justify-end">
-                {{ destinationLabel }}<MapPin class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                {{ finalDestination }}<MapPin class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               </h4>
             </div>
           </div>
@@ -257,11 +244,11 @@ const formatSize = (bytes) => {
           <div class="flex justify-between items-center pt-3 border-t border-slate-800/80 text-[10px] text-slate-400 uppercase font-bold tracking-wider">
             <div class="flex items-center gap-1.5">
               <Navigation class="w-3.5 h-3.5 text-blue-400" />
-              {{ $t('Status') }}: <span class="text-slate-200 ml-1 font-bold">{{ $t(process.status || 'No status') }}</span>
+              {{ $t('Status') }}: <span class="text-slate-200 ml-1 font-bold">{{ $t(trackingSituationKey) }}</span>
             </div>
             <div class="flex items-center gap-1.5 font-mono">
               <Calendar class="w-3.5 h-3.5 text-rose-400" />
-              <span>{{ remainingDays === null ? '—' : $t(':count days until ETA', { count: remainingDays }) }}</span>
+              <span>{{ $t('ETD') }}: {{ isDate(effectiveEtd) ? formatDate(effectiveEtd) : '—' }}</span>
             </div>
           </div>
         </div>

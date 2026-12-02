@@ -33,8 +33,12 @@ restart:
 # Sequência segura de deploy. O restart do web NÃO é opcional: o nginx resolve
 # o IP do upstream (app) uma única vez ao subir, e recriar o container do app
 # muda esse IP — sem reiniciar o nginx o site passa a responder 502.
+# O build de assets (vite) é obrigatório: lang/*.json e os componentes Vue são
+# embutidos no bundle em public/build — sem rebuildar, a produção fica com
+# traduções e telas defasadas em relação ao código-fonte.
 deploy-prod:
 	docker compose -f docker-compose.yml build app worker
+	docker compose -f docker-compose.yml run --rm app sh -c "npm ci --no-audit --no-fund && npm run build"
 	docker compose -f docker-compose.yml up -d app worker
 	docker compose -f docker-compose.yml restart web
 

@@ -263,4 +263,58 @@ class ContainerTrackingTest extends TestCase
 
         Http::assertSent(fn ($request) => str_contains($request->url(), 'MAEU7654321'));
     }
+
+    public function test_contract_endpoint_persists_carrier_eta_onto_the_contract(): void
+    {
+        $this->fakeMaerskApi();
+        Http::fake([
+            'api.maersk.test/*' => Http::response([
+                'data' => [
+                    'status' => 'in transit',
+                    'origin' => ['name' => 'Port of Santos', 'country' => 'Brazil', 'atd' => '2026-03-10 14:00:00'],
+                    'destination' => ['name' => 'Port of Rotterdam', 'country' => 'Netherlands', 'eta' => '2026-04-15 08:00:00'],
+                    'vessel' => ['name' => 'MSC ISABELLA', 'voyage' => '2026E'],
+                    'updated_at' => '2026-03-15T10:00:00Z',
+                    'events' => [],
+                ],
+            ], 200),
+        ]);
+
+        $contract = $this->makeContract('MAEU1234567');
+        $contract->forceFill(['eta_date' => null])->saveQuietly();
+        $master = User::factory()->master()->create();
+
+        $this->actingAs($master)
+            ->getJson(route('my-products.tracking', $contract))
+            ->assertOk()
+            ->assertJsonPath('state', 'ok')
+            ->assertJsonPath('destination.eta', '2026-04-15 08:00:00');
+
+        $this->assertSame('2026-04-15', $contract->fresh()->eta_date?->toDateString());
+    }
+
+    public function test_contract_endpoint_overwrites_stale_eta_with_newer_forecast(): void
+    {
+        $this->fakeMaerskApi();
+        Http::fake([
+            'api.maersk.test/*' => Http::response([
+                'data' => [
+                    'status' => 'in transit',
+                    'destination' => ['eta' => '2026-05-01 08:00:00'],
+                    'events' => [],
+                ],
+            ], 200),
+        ]);
+
+        $contract = $this->makeContract('MAEU1234567');
+        $contract->forceFill(['eta_date' => '2026-04-01'])->saveQuietly();
+        $master = User::factory()->master()->create();
+
+        $this->actingAs($master)
+            ->getJson(route('my-products.tracking', $contract))
+            ->assertOk()
+            ->assertJsonPath('state', 'ok');
+
+        $this->assertSame('2026-05-01', $contract->fresh()->eta_date?->toDateString());
+    }
 }

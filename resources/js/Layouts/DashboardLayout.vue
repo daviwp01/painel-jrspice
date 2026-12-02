@@ -174,7 +174,7 @@ const navItems = computed(() => [
 
                     <!-- Discrete Footer -->
                     <footer v-if="!ui.focusMode" class="py-6 border-t border-slate-200 mt-auto bg-slate-50">
-                        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                        <div class="px-6 md:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
                             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">
                                 {{ $t('Copyright • 2026 All rights reserved') }}
                             </p>

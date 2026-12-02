@@ -9,11 +9,13 @@ namespace App\Services\ContainerTracking\TimeToCargo;
  * (`GET /v2/tracking` body.data, or nested under shipments list
  * `tracked_item.data.data`).
  *
- * Arrival priority:
+ * Arrival priority per container:
  *   1. Event with status_code VAD or CDD and actual=true — real arrival/discharge.
- *   2. summary.pod.date when shipment_status is DELIVERED or ARRIVED —
+ *   2. summary.pod.date when shipment_status is DELIVERED, ARRIVED or COMPLETED —
  *      carrier-confirmed destination date when event detail is missing.
- *   3. null — still in transit (or no arrival signal).
+ *   3. Estimated forecast — VAD/CDD event with actual=false, else summary.pod.date —
+ *      so carrier ETA revisions (tracking.eta_update) reach contracts.eta_date
+ *      while the vessel is still in transit.
  *
  * Pure function of the payload: no HTTP, no persistence.
  */
@@ -49,7 +51,8 @@ final class TimeToCargoArrivalExtractor
             $references[] = $number;
 
             $arrival = $this->actualArrivalFromEvents($container)
-                ?? $this->podFallback($data, $status);
+                ?? $this->podWhenArrived($data, $status)
+                ?? $this->estimatedArrival($container, $data);
 
             if ($arrival !== null) {
                 $arrivals[$number] = $arrival;
@@ -58,7 +61,8 @@ final class TimeToCargoArrivalExtractor
 
         // Shipment-level fallback when no containers array but status confirms arrival.
         if ($arrivals === [] && $status !== '') {
-            $arrival = $this->podFallback($data, $status);
+            $arrival = $this->podWhenArrived($data, $status)
+                ?? $this->dateOnly(data_get($data, 'summary.pod.date'));
 
             if ($arrival !== null) {
                 foreach ($references as $reference) {
@@ -82,9 +86,30 @@ final class TimeToCargoArrivalExtractor
      */
     private function actualArrivalFromEvents(array $container): ?string
     {
+        return $this->arrivalEventDate($container, actual: true);
+    }
+
+    /**
+     * Forecast for a vessel still in transit: carrier-declared VAD/CDD estimate,
+     * else the shipment-level POD date (the same value the live DTO exposes as
+     * destination.eta).
+     *
+     * @param  array<string, mixed>  $container
+     * @param  array<string, mixed>  $data
+     */
+    private function estimatedArrival(array $container, array $data): ?string
+    {
+        return $this->arrivalEventDate($container, actual: false)
+            ?? $this->dateOnly(data_get($data, 'summary.pod.date'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $container
+     */
+    private function arrivalEventDate(array $container, bool $actual): ?string
+    {
         $events = array_values((array) ($container['events'] ?? []));
 
-        // Newest first when fully dated; scan actual arrival codes either way.
         foreach ($events as $event) {
             if (! is_array($event)) {
                 continue;
@@ -96,7 +121,7 @@ final class TimeToCargoArrivalExtractor
                 continue;
             }
 
-            if (($event['actual'] ?? false) !== true) {
+            if ((($event['actual'] ?? false) === true) !== $actual) {
                 continue;
             }
 
@@ -113,7 +138,7 @@ final class TimeToCargoArrivalExtractor
     /**
      * @param  array<string, mixed>  $data
      */
-    private function podFallback(array $data, string $status): ?string
+    private function podWhenArrived(array $data, string $status): ?string
     {
         if (! in_array($status, self::ARRIVED_STATUSES, true)) {
             return null;

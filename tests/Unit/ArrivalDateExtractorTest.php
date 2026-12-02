@@ -68,17 +68,18 @@ class ArrivalDateExtractorTest extends TestCase
         $this->assertSame('2026-11-12', $this->extractor->extract($attributes));
     }
 
-    public function test_ignores_estimated_movements_when_no_act_arrival(): void
+    public function test_estimated_movement_falls_back_to_eta_forecast(): void
     {
         $attributes = $this->attributes([
             'shipment_status' => 'IN_TRANSIT',
+            'eta' => '2026-12-01',
             'containers' => $this->containerWithMovements([
                 ['event' => 'ARRI', 'classifier' => 'EST', 'date' => '2026-11-30'],
             ]),
         ]);
 
-        // IN_TRANSIT + only EST forecast → no trustworthy arrival yet.
-        $this->assertNull($this->extractor->extract($attributes));
+        // IN_TRANSIT + only EST movement → carrier ETA attribute is the forecast.
+        $this->assertSame('2026-12-01', $this->extractor->extract($attributes));
     }
 
     public function test_falls_back_to_eta_when_arrived_without_movements(): void
@@ -102,14 +103,14 @@ class ArrivalDateExtractorTest extends TestCase
         $this->assertSame('2026-11-10', $this->extractor->extract($attributes));
     }
 
-    public function test_in_transit_without_movement_returns_null_even_with_eta(): void
+    public function test_in_transit_without_movement_uses_eta_forecast(): void
     {
         $attributes = $this->attributes([
             'shipment_status' => 'IN_TRANSIT',
             'eta' => '2026-12-15',
         ]);
 
-        $this->assertNull($this->extractor->extract($attributes));
+        $this->assertSame('2026-12-15', $this->extractor->extract($attributes));
     }
 
     public function test_pending_and_cancelled_never_yield_an_arrival(): void
