@@ -326,8 +326,7 @@ final class ContractQueryService
                 ->orWhere('exporter_name', 'like', $like)
                 ->orWhere('importer_name', 'like', $like)
                 ->orWhere('product_name', 'like', $like)
-                ->orWhere('country', 'like', $like)
-                ->orWhere('dhl_number', 'like', $like);
+                ->orWhere('country', 'like', $like);
         });
     }
 

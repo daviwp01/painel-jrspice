@@ -175,6 +175,20 @@ class ContractManagementTest extends TestCase
         );
     }
 
+    public function test_general_search_ignores_tracking_number_substrings(): void
+    {
+        $target = $this->makeContract(['contract_number' => '1376']);
+        $this->makeContract(['contract_number' => '818', 'dhl_number' => 'DHL1376346193']);
+
+        $this->actingAs($this->master)
+            ->get(route('admin.clients.index', ['search' => '1376']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('rows.total', 1)
+                ->where('rows.data.0.contract_id', $target->id)
+            );
+    }
+
     public function test_bulk_delete_removes_only_selected_contracts(): void
     {
         $keep = $this->makeContract(['contract_number' => '1']);
