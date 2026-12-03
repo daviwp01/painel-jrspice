@@ -67,6 +67,94 @@ class ClientPortalAccessTest extends TestCase
             );
     }
 
+    public function test_multi_item_contract_lists_one_row_per_item(): void
+    {
+        $productB = ContractProduct::create(['name' => 'Cebola Minced', 'normalized_name' => 'cebolaminced']);
+        $productC = ContractProduct::create(['name' => 'Cebola Flocos', 'normalized_name' => 'cebolaflocos']);
+
+        ContractItem::create([
+            'contract_id' => $this->contract->id,
+            'position' => 2,
+            'product_id' => $productB->id,
+            'quantity_tons' => 5,
+            'price_per_ton_usd' => 1500,
+            'sales_usd' => 7500,
+        ]);
+
+        ContractItem::create([
+            'contract_id' => $this->contract->id,
+            'position' => 3,
+            'product_id' => $productC->id,
+            'quantity_tons' => 8,
+            'price_per_ton_usd' => 1800,
+            'sales_usd' => 14400,
+        ]);
+
+        $this->actingAs($this->linkedClient)
+            ->get(route('my-products.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('MyProducts/Index')
+                ->where('exportProcesses.total', 3)
+                ->where('exportProcesses.data.0.product.name', 'Cebola Chopped')
+                ->where('exportProcesses.data.0.quantity_tons', 10)
+                ->where('exportProcesses.data.0.contract_id', $this->contract->id)
+                ->where('exportProcesses.data.1.product.name', 'Cebola Minced')
+                ->where('exportProcesses.data.1.quantity_tons', 5)
+                ->where('exportProcesses.data.2.product.name', 'Cebola Flocos')
+                ->where('exportProcesses.data.2.quantity_tons', 8)
+                ->where('summary.total_contracts', 1)
+            );
+    }
+
+    public function test_register_number_filter_matches_item_rows(): void
+    {
+        $this->actingAs($this->linkedClient)
+            ->get(route('my-products.index', ['register_number' => '45885']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('MyProducts/Index')
+                ->where('exportProcesses.total', 1)
+                ->where('exportProcesses.data.0.register_number', '45885')
+                ->where('activeFilters.register_number', '45885')
+            );
+
+        $this->actingAs($this->linkedClient)
+            ->get(route('my-products.index', ['register_number' => '00000']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('MyProducts/Index')
+                ->where('exportProcesses.total', 0)
+            );
+    }
+
+    public function test_contract_without_items_is_excluded_from_list_and_summary(): void
+    {
+        $importer = Client::create(['name' => 'Empty Co', 'type' => 'importer', 'country' => 'Spain']);
+        $exporter = Client::create(['name' => 'Empty Exp', 'type' => 'exporter', 'country' => 'Spain']);
+
+        Contract::create([
+            'date' => '2026-01-11',
+            'contract_number' => '10000',
+            'exporter_id' => $exporter->id,
+            'importer_id' => $importer->id,
+            'country' => 'Spain',
+            'status' => 'A embarcar dia',
+        ]);
+
+        $emptyUser = User::factory()->create(['client_id' => $importer->id]);
+
+        $this->actingAs($emptyUser)
+            ->get(route('my-products.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('MyProducts/Index')
+                ->where('exportProcesses.total', 0)
+                ->where('summary.total_contracts', 0)
+                ->where('summary.active_shipments', 0)
+            );
+    }
+
     public function test_user_without_company_link_cannot_access_portal(): void
     {
         $stranger = User::factory()->create(['client_id' => null]);

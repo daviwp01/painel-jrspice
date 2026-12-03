@@ -7,17 +7,51 @@ use App\Models\ContractDocument;
 use App\Models\User;
 use App\Support\ContractStatus;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 final class ClientContractService
 {
+    /**
+     * Column expressions of the flattened listing (one row per contract item).
+     * Mirrors ContractQueryService so the portal and the admin can never diverge.
+     */
+    private const COLUMNS = [
+        'it.id AS item_id',
+        'c.id AS contract_id',
+        'c.date AS date',
+        'c.contract_number AS contract_number',
+        'it.register_number AS register_number',
+        'c.exporter_id AS exporter_id',
+        'c.importer_id AS importer_id',
+        'c.country AS country',
+        'it.product_id AS product_id',
+        "COALESCE(cp.name, '') AS product_name",
+        'it.quantity_tons AS quantity_tons',
+        'it.price_per_ton_usd AS price_per_ton_usd',
+        'it.sales_usd AS sales_usd',
+        'it.commission_usd AS commission_usd',
+        'it.estimated_euro AS estimated_euro',
+        'c.status AS status',
+        'COALESCE(it.etd_date, c.etd_date) AS etd_date',
+        'COALESCE(it.eta_date, c.eta_date) AS eta_date',
+        'c.dhl_date AS dhl_date',
+        "COALESCE(NULLIF(it.dhl_number, ''), c.dhl_number) AS dhl_number",
+        "COALESCE(NULLIF(it.observations, ''), c.observations) AS observations",
+        'c.shipping_company AS shipping_company',
+        'c.container_number AS container_number',
+        'c.incident AS incident',
+        'c.video_sent AS video_sent',
+        "COALESCE(it.video_date, c.video_date) AS video_date",
+    ];
+
     /**
      * Query-string keys understood by the portal filter bar.
      */
     public const FILTER_KEYS = [
         'search',
         'contract_number',
+        'register_number',
         'product_id',
         'country',
         'status',
@@ -29,12 +63,16 @@ final class ClientContractService
 
     public function paginateForUser(User $user, Request $request, int $perPage = 20): LengthAwarePaginator
     {
-        return $this->baseQuery($user)
-            ->tap(fn (Builder $query) => $this->applyFilters($query, $request))
-            ->orderByDesc('date')
+        return DB::query()
+            ->fromSub($this->baseQuery($user), 'contract_rows')
+            ->tap(fn ($query) => $this->applyFilters($query, $request))
+            ->tap(fn ($query) => $query
+                ->orderByDesc('date')
+                ->orderByDesc('contract_id')
+                ->orderBy('item_position', 'asc'))
             ->paginate($perPage)
             ->withQueryString()
-            ->through(fn (Contract $contract) => $this->present($contract));
+            ->through(fn (object $row) => $this->transformRow($row));
     }
 
     /**
@@ -64,25 +102,29 @@ final class ClientContractService
         return $active;
     }
 
-    private function applyFilters(Builder $query, Request $request): void
+    /**
+     * @param  \Illuminate\Database\Query\Builder  $query
+     */
+    private function applyFilters($query, Request $request): void
     {
         $query
             ->when(
                 $this->statusList($request) !== [],
-                fn (Builder $q) => $q->whereIn('status', $this->statusList($request))
+                fn ($q) => $q->whereIn('status', $this->statusList($request))
             )
-            ->when($request->filled('contract_number'), fn (Builder $q) => $q->where('contract_number', 'like', '%'.trim($request->string('contract_number')).'%'))
-            ->when($request->filled('country'), fn (Builder $q) => $q->where('country', 'like', '%'.trim($request->string('country')).'%'))
-            ->when($request->filled('product_id'), function (Builder $q) use ($request) {
-                $q->whereHas('items', fn (Builder $item) => $item->where('product_id', $request->integer('product_id')));
+            ->when($request->filled('contract_number'), fn ($q) => $q->where('contract_number', 'like', '%'.trim($request->string('contract_number')).'%'))
+            ->when($request->filled('register_number'), fn ($q) => $q->where('register_number', 'like', '%'.trim($request->string('register_number')).'%'))
+            ->when($request->filled('country'), fn ($q) => $q->where('country', 'like', '%'.trim($request->string('country')).'%'))
+            ->when($request->filled('product_id'), fn ($q) => $q->where('product_id', $request->integer('product_id')))
+            ->when($request->filled('date_from'), fn ($q) => $q->whereDate('date', '>=', $request->date('date_from')))
+            ->when($request->filled('date_to'), fn ($q) => $q->whereDate('date', '<=', $request->date('date_to')))
+            ->when($request->boolean('active_only'), function ($q) {
+                $q->where(function ($inner) {
+                    $inner->where('status', '!=', ContractStatus::FINISHED)->orWhereNull('status');
+                });
             })
-            ->when($request->filled('date_from'), fn (Builder $q) => $q->whereDate('date', '>=', $request->date('date_from')))
-            ->when($request->filled('date_to'), fn (Builder $q) => $q->whereDate('date', '<=', $request->date('date_to')))
-            ->when($request->boolean('active_only'), fn (Builder $q) => $q->where(function (Builder $inner) {
-                $inner->where('status', '!=', ContractStatus::FINISHED)->orWhereNull('status');
-            }))
-            ->when($request->boolean('has_incident'), fn (Builder $q) => $q->where('incident', '!=', ''))
-            ->when($request->filled('search'), fn (Builder $q) => $this->applySearch($q, $request->string('search')->toString()));
+            ->when($request->boolean('has_incident'), fn ($q) => $q->where('incident', '!=', ''))
+            ->when($request->filled('search'), fn ($q) => $this->applySearch($q, $request->string('search')->toString()));
     }
 
     /**
@@ -107,13 +149,16 @@ final class ClientContractService
      * One aggregate pass instead of three separate queries: the pivot is joined
      * once and the item join feeds both the tonnage and the contract counts.
      *
+     * Uses an inner join so the counts match the listing, which is also driven
+     * by contract_items — a contract with no items is invisible in both.
+     *
      * @return array{total_tons: float, total_contracts: int, active_shipments: int}
      */
     public function summaryForUser(User $user): array
     {
         $row = Contract::query()
             ->visibleTo($user)
-            ->leftJoin('contract_items', 'contract_items.contract_id', '=', 'contracts.id')
+            ->join('contract_items', 'contract_items.contract_id', '=', 'contracts.id')
             ->selectRaw('
                 COUNT(DISTINCT contracts.id) AS total_contracts,
                 COUNT(DISTINCT CASE WHEN contracts.status IS NULL OR contracts.status <> ? THEN contracts.id END) AS active_shipments,
@@ -170,24 +215,35 @@ final class ClientContractService
         ];
     }
 
-    private function baseQuery(User $user): Builder
+    private function baseQuery(User $user)
     {
-        return Contract::query()
-            ->visibleTo($user)
-            ->with(['exporter:id,name', 'importer:id,name', 'seller:id,name'])
-            ->withCount('items')
-            ->withSum('items as total_quantity_tons', 'quantity_tons')
-            ->withSum('items as total_sales_usd', 'sales_usd')
-            ->with(['items' => function ($query) {
-                $query->select([
-                    'id', 'contract_id', 'position', 'register_number', 'product_id',
-                    'quantity_tons', 'price_per_ton_usd', 'commission_usd', 'estimated_euro',
-                ])->orderBy('position');
-            }])
-            ->with('items.product:id,name');
+        $columns = implode(",\n            ", self::COLUMNS);
+
+        $query = DB::table('contract_items as it')
+            ->join('contracts as c', 'c.id', '=', 'it.contract_id')
+            ->leftJoin('contract_products as cp', 'cp.id', '=', 'it.product_id')
+            ->selectRaw("{$columns},
+                it.position AS item_position
+            ");
+
+        $this->applyVisibility($query, $user);
+
+        return $query;
     }
 
-    private function applySearch(Builder $query, string $search): Builder
+    /**
+     * @param  \Illuminate\Database\Query\Builder  $query
+     */
+    private function applyVisibility($query, User $user): void
+    {
+        Contract::applyVisibleTo($query, $user, 'c');
+    }
+
+    /**
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @return \Illuminate\Database\Query\Builder
+     */
+    private function applySearch($query, string $search)
     {
         $term = trim($search);
         if ($term === '') {
@@ -196,11 +252,56 @@ final class ClientContractService
 
         $like = '%'.$term.'%';
 
-        return $query->where(function (Builder $q) use ($like) {
+        return $query->where(function ($q) use ($like) {
             $q->where('contract_number', 'like', $like)
-                ->orWhere('country', 'like', $like)
-                ->orWhereHas('items', fn (Builder $iq) => $iq->where('register_number', 'like', $like))
-                ->orWhereHas('items', fn (Builder $iq) => $iq->whereHas('product', fn (Builder $p) => $p->where('name', 'like', $like)));
+                ->orWhere('register_number', 'like', $like)
+                ->orWhere('product_name', 'like', $like)
+                ->orWhere('country', 'like', $like);
         });
+    }
+
+    private function transformRow(object $row): array
+    {
+        return [
+            'id' => (int) $row->item_id,
+            'contract_id' => (int) $row->contract_id,
+            'item_position' => (int) $row->item_position,
+            'date' => $this->asDate($row->date),
+            'contract_number' => $row->contract_number,
+            'register_number' => $row->register_number,
+            'exporter_id' => $row->exporter_id !== null ? (int) $row->exporter_id : null,
+            'importer_id' => $row->importer_id !== null ? (int) $row->importer_id : null,
+            'country' => $row->country ?: null,
+            'product' => $row->product_id ? ['id' => (int) $row->product_id, 'name' => $row->product_name] : null,
+            'quantity_tons' => $row->quantity_tons,
+            'price_per_ton_usd' => $row->price_per_ton_usd,
+            'sales_usd' => $row->sales_usd,
+            'commission_usd' => $row->commission_usd,
+            'estimated_euro' => $row->estimated_euro,
+            'status' => $row->status,
+            'etd_date' => $this->asDate($row->etd_date),
+            'eta_date' => $this->asDate($row->eta_date),
+            'dhl_date' => $this->asDate($row->dhl_date),
+            'dhl_number' => $row->dhl_number ?: null,
+            'observations' => $row->observations ?: null,
+            'shipping_company' => $row->shipping_company,
+            'container_number' => $row->container_number,
+            'incident' => $row->incident ?: null,
+            'video_sent' => (bool) $row->video_sent,
+            'video_date' => $this->asDate($row->video_date),
+        ];
+    }
+
+    /**
+     * Keeps the public contract stable across drivers: SQLite may return a
+     * full timestamp for a DATE column where MySQL returns `Y-m-d`.
+     */
+    private function asDate(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return substr((string) $value, 0, 10);
     }
 }

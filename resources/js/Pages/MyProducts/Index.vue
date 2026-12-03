@@ -141,8 +141,8 @@ const changePage = (url) => {
             <tbody class="divide-y divide-slate-50">
               <tr
                 v-for="contract in exportProcesses.data"
-                :key="contract.id"
-                @click="router.visit(route('my-products.show', contract.id))"
+                :key="`${contract.contract_id}-${contract.id}`"
+                @click="router.visit(route('my-products.show', contract.contract_id))"
                 class="hover:bg-blue-50/50 cursor-pointer transition-colors duration-100 group"
               >
                 <td class="px-5 py-2.5 text-sm font-semibold text-slate-600 whitespace-nowrap tabular-nums">

@@ -81,21 +81,39 @@ class Contract extends Model
     /**
      * Contracts the given user may see: masters see everything; everyone else
      * only sees contracts of their linked company (exporter or importer).
+     *
+     * Shared by the Eloquent scope and the portal's query-builder listing so
+     * the two paths can never drift apart. `$prefix` qualifies the columns
+     * when the query already uses a table alias (e.g. `c`).
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder  $query
      */
-    public function scopeVisibleTo(\Illuminate\Database\Eloquent\Builder $query, User $user): \Illuminate\Database\Eloquent\Builder
+    public static function applyVisibleTo($query, User $user, string $prefix = ''): void
     {
+        $exporter = $prefix !== '' ? "{$prefix}.exporter_id" : 'exporter_id';
+        $importer = $prefix !== '' ? "{$prefix}.importer_id" : 'importer_id';
+
         if ($user->is_master) {
-            return $query;
+            return;
         }
 
         if ($user->client_id === null) {
-            return $query->whereRaw('1 = 0');
+            $query->whereRaw('1 = 0');
+
+            return;
         }
 
-        return $query->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($user) {
-            $q->where('exporter_id', $user->client_id)
-                ->orWhere('importer_id', $user->client_id);
+        $query->where(function ($q) use ($user, $exporter, $importer) {
+            $q->where($exporter, $user->client_id)
+                ->orWhere($importer, $user->client_id);
         });
+    }
+
+    public function scopeVisibleTo(\Illuminate\Database\Eloquent\Builder $query, User $user): \Illuminate\Database\Eloquent\Builder
+    {
+        self::applyVisibleTo($query, $user);
+
+        return $query;
     }
 
     public function documents(): HasMany
