@@ -217,13 +217,9 @@ const processedProducts = computed(() => {
 const { props: pageProps } = usePage();
 const DETAIL_PAGE_SLUG = 'detalhes-por-produto';
 
-// 🔒 RESTRIÇÃO TEMPORÁRIA: por enquanto só masters podem clicar na linha e
-// ir para "Detalhes por produto". Para liberar a todos depois, basta apagar
-// a linha `isMaster.value &&` abaixo (mantendo a checagem de permissão da página).
-const isMaster = computed(() => !!pageProps.auth?.user?.is_master);
-
+// Qualquer usuário autenticado com a página "Detalhes por produto" no seu
+// dashboard pode abrir o link filtrado (sem restrição de master).
 const canOpenDetails = computed(() =>
-    isMaster.value &&
     (pageProps.dashboardPages || []).some(p => p.slug === DETAIL_PAGE_SLUG)
 );
 
