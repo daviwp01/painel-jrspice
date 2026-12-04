@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\ConfirmAccountController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
@@ -40,6 +41,10 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:6,1')
         ->name('password.store');
 });
+
+Route::get('confirm-account/{id}/{hash}', ConfirmAccountController::class)
+    ->middleware(['signed', 'throttle:6,1'])
+    ->name('auth.confirm');
 
 Route::middleware('auth')->group(function () {
     Route::get('verify-email', EmailVerificationPromptController::class)

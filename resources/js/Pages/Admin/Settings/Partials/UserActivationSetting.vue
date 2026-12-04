@@ -51,10 +51,10 @@ const submit = () => {
             <div class="flex items-start justify-between p-4 bg-slate-50 rounded-xl border border-slate-100 transition-colors hover:bg-slate-100/50">
                 <div class="space-y-1 pr-4">
                     <label for="registration_requires_activation" class="text-sm font-bold text-slate-800 cursor-pointer">
-                        {{ $t('Require Manual Activation') }}
+                        {{ $t('Require Email Confirmation') }}
                     </label>
                     <p class="text-xs text-slate-500 leading-relaxed">
-                        {{ $t('When enabled, new registered users will need manual approval by a master admin before being able to log in.') }}
+                        {{ $t('When enabled, new registered users receive a confirmation email and can only log in after confirming their address.') }}
                     </p>
                 </div>
 

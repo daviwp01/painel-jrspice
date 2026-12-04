@@ -1189,5 +1189,16 @@
   "Mobile Links": "Enlaces móviles",
   "Define which reports will be visible on mobile devices (Android/iOS).": "Defina qué informes serán visibles en dispositivos móviles (Android/iOS). Esta configuración también establece el acceso predeterminado para nuevos usuarios.",
   "Desktop Links": "Enlaces de escritorio",
-  "Define which reports will be visible on Desktop computers.": "Defina qué informes serán visibles en computadoras de escritorio. Esta configuración también establece el acceso predeterminado para nuevos usuarios."
+  "Define which reports will be visible on Desktop computers.": "Defina qué informes serán visibles en computadoras de escritorio. Esta configuración también establece el acceso predeterminado para nuevos usuarios.",
+  "Confirm your registration": "Confirma tu registro",
+  "Confirm Registration": "Confirmar registro",
+  "Welcome! One last step: confirm your email address to activate your account and enable sign-in.": "¡Bienvenido! Último paso: confirma tu correo electrónico para activar tu cuenta y poder iniciar sesión.",
+  "Registered email": "Correo registrado",
+  "This confirmation link expires in 7 days. If you did not create this account, you can safely ignore this email.": "Este enlace de confirmación expira en 7 días. Si no creaste esta cuenta, puedes ignorar este correo.",
+  "Registration successful! Check your email to confirm your account before logging in.": "¡Registro realizado con éxito! Revisa tu correo para confirmar tu cuenta antes de iniciar sesión.",
+  "Email confirmed! You can now sign in.": "¡Correo confirmado! Ya puedes iniciar sesión.",
+  "This confirmation link is invalid or has expired.": "Este enlace de confirmación no es válido o ha caducado.",
+  "Require Email Confirmation": "Requerir Confirmación de Correo",
+  "When enabled, new registered users receive a confirmation email and can only log in after confirming their address.": "Cuando está activado, los nuevos usuarios registrados reciben un correo de confirmación y solo pueden iniciar sesión después de confirmar la dirección.",
+  "Registration received successfully! Check your email to confirm your account, then log in.": "¡Registro recibido con éxito! Revisa tu correo para confirmar tu cuenta y luego inicia sesión."
 }

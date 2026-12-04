@@ -8,6 +8,7 @@ import PasswordInput from '@/Components/PasswordInput.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref, onMounted } from 'vue';
+import { CheckCircle2 } from 'lucide-vue-next';
 import { useRecaptcha } from '@/Composables/useRecaptcha';
 
 const props = defineProps({
@@ -79,8 +80,13 @@ const submit = async () => {
             </p>
         </div>
 
-        <div v-if="status" class="mb-4 text-sm font-medium text-green-600">
-            {{ $t(status) }}
+        <div
+            v-if="status"
+            role="status"
+            class="mb-6 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3.5"
+        >
+            <CheckCircle2 class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+            <p class="text-sm font-semibold text-emerald-800 leading-snug">{{ $t(status) }}</p>
         </div>
 
         <form @submit.prevent="submit" class="space-y-6">

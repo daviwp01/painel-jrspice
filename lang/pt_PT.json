@@ -1208,5 +1208,16 @@
   "Estimated": "Estimado",
   "Actual": "Real",
   "Define which reports will be visible on mobile devices (Android/iOS).": "Defina quais relatórios estarão visíveis em dispositivos móveis (Android/iOS). Esta configuração também define o acesso padrão para novos usuários.",
-  "Define which reports will be visible on Desktop computers.": "Defina quais relatórios estarão visíveis em computadores desktop. Esta configuração também define o acesso padrão para novos usuários."
+  "Define which reports will be visible on Desktop computers.": "Defina quais relatórios estarão visíveis em computadores desktop. Esta configuração também define o acesso padrão para novos usuários.",
+  "Confirm your registration": "Confirme o seu registo",
+  "Confirm Registration": "Confirmar registo",
+  "Welcome! One last step: confirm your email address to activate your account and enable sign-in.": "Bem-vindo(a)! Último passo: confirme o seu e-mail para ativar a sua conta e poder entrar.",
+  "Registered email": "E-mail registado",
+  "This confirmation link expires in 7 days. If you did not create this account, you can safely ignore this email.": "Este link de confirmação expira em 7 dias. Se não criou esta conta, pode ignorar este e-mail.",
+  "Registration successful! Check your email to confirm your account before logging in.": "Registo realizado com sucesso! Verifique o seu e-mail para confirmar a sua conta antes de entrar.",
+  "Email confirmed! You can now sign in.": "E-mail confirmado! Já pode entrar.",
+  "This confirmation link is invalid or has expired.": "Este link de confirmação é inválido ou expirou.",
+  "Require Email Confirmation": "Exigir Confirmação de E-mail",
+  "When enabled, new registered users receive a confirmation email and can only log in after confirming their address.": "Quando ativado, novos utilizadores registados recebem um e-mail de confirmação e só podem entrar depois de confirmar o endereço.",
+  "Registration received successfully! Check your email to confirm your account, then log in.": "Registo recebido com sucesso! Verifique o seu e-mail para confirmar a sua conta e depois entre."
 }

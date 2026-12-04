@@ -2,7 +2,10 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Mail\ConfirmRegistration;
+use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -18,6 +21,38 @@ class RegistrationTest extends TestCase
 
     public function test_new_users_can_register(): void
     {
+        Mail::fake();
+
+        $response = $this->post('/register', [
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'phone' => '11999999999',
+            'phone_country_code' => '+55',
+            'company_name' => 'Example Corp',
+            'cargo' => 'Manager',
+            'import_experience' => 'Estamos avaliando começar',
+            'import_volume' => 'Ainda não sei',
+            'decision_role' => 'Outro',
+            'terms' => '1',
+        ]);
+
+        $this->assertGuest();
+        $response->assertRedirect(route('login', absolute: false));
+        $response->assertSessionHas('status');
+
+        $user = \App\Models\User::query()->where('email', 'test@example.com')->sole();
+        $this->assertNotNull($user->terms_accepted_at);
+        $this->assertFalse($user->is_active);
+
+        Mail::assertSent(ConfirmRegistration::class, fn (ConfirmRegistration $mail): bool => $mail->hasTo('test@example.com'));
+    }
+
+    public function test_registration_skips_confirmation_when_disabled(): void
+    {
+        Setting::set('registration_requires_activation', false);
+
         $response = $this->post('/register', [
             'name' => 'Test User',
             'email' => 'test@example.com',
@@ -37,7 +72,7 @@ class RegistrationTest extends TestCase
         $response->assertRedirect(route('dashboard', absolute: false));
 
         $user = \App\Models\User::query()->where('email', 'test@example.com')->sole();
-        $this->assertNotNull($user->terms_accepted_at);
+        $this->assertTrue($user->is_active);
     }
 
     public function test_registration_requires_privacy_and_contact_consent(): void

@@ -1174,5 +1174,16 @@
   "Arrived": "Arrived",
   "Discharged": "Discharged",
   "Estimated": "Estimated",
-  "Actual": "Actual"
+  "Actual": "Actual",
+  "Confirm your registration": "Confirm your registration",
+  "Confirm Registration": "Confirm Registration",
+  "Welcome! One last step: confirm your email address to activate your account and enable sign-in.": "Welcome! One last step: confirm your email address to activate your account and enable sign-in.",
+  "Registered email": "Registered email",
+  "This confirmation link expires in 7 days. If you did not create this account, you can safely ignore this email.": "This confirmation link expires in 7 days. If you did not create this account, you can safely ignore this email.",
+  "Registration successful! Check your email to confirm your account before logging in.": "Registration successful! Check your email to confirm your account before logging in.",
+  "Email confirmed! You can now sign in.": "Email confirmed! You can now sign in.",
+  "This confirmation link is invalid or has expired.": "This confirmation link is invalid or has expired.",
+  "Require Email Confirmation": "Require Email Confirmation",
+  "When enabled, new registered users receive a confirmation email and can only log in after confirming their address.": "When enabled, new registered users receive a confirmation email and can only log in after confirming their address.",
+  "Registration received successfully! Check your email to confirm your account, then log in.": "Registration received successfully! Check your email to confirm your account, then log in."
 }

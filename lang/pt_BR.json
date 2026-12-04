@@ -1208,5 +1208,16 @@
   "Estimated": "Estimado",
   "Actual": "Real",
   "Define which reports will be visible on mobile devices (Android/iOS).": "Defina quais relatórios estarão visíveis em dispositivos móveis (Android/iOS). Esta configuração também define o acesso padrão para novos usuários.",
-  "Define which reports will be visible on Desktop computers.": "Defina quais relatórios estarão visíveis em computadores desktop. Esta configuração também define o acesso padrão para novos usuários."
+  "Define which reports will be visible on Desktop computers.": "Defina quais relatórios estarão visíveis em computadores desktop. Esta configuração também define o acesso padrão para novos usuários.",
+  "Confirm your registration": "Confirme seu cadastro",
+  "Confirm Registration": "Confirmar cadastro",
+  "Welcome! One last step: confirm your email address to activate your account and enable sign-in.": "Bem-vindo(a)! Último passo: confirme seu e-mail para ativar sua conta e poder entrar.",
+  "Registered email": "E-mail cadastrado",
+  "This confirmation link expires in 7 days. If you did not create this account, you can safely ignore this email.": "Este link de confirmação expira em 7 dias. Se você não criou esta conta, pode ignorar este e-mail.",
+  "Registration successful! Check your email to confirm your account before logging in.": "Cadastro realizado com sucesso! Verifique seu e-mail para confirmar sua conta antes de entrar.",
+  "Email confirmed! You can now sign in.": "E-mail confirmado! Você já pode entrar.",
+  "This confirmation link is invalid or has expired.": "Este link de confirmação é inválido ou expirou.",
+  "Require Email Confirmation": "Requerer Confirmação de E-mail",
+  "When enabled, new registered users receive a confirmation email and can only log in after confirming their address.": "Quando ativado, novos usuários cadastrados recebem um e-mail de confirmação e só podem entrar depois de confirmar o endereço.",
+  "Registration received successfully! Check your email to confirm your account, then log in.": "Cadastro recebido com sucesso! Verifique seu e-mail para confirmar sua conta e depois entre."
 }

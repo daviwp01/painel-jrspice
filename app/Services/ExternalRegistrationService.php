@@ -29,20 +29,21 @@ final class ExternalRegistrationService
     public function register(ExternalRegisterRequest $request): array
     {
         $email = Str::lower(trim($request->string('email')->toString()));
+        $requiresActivation = (bool) Setting::get('registration_requires_activation', true);
 
         if (User::query()->where('email', $email)->exists()) {
             ExternalRegistrationLog::record($email, ExternalRegistrationLog::OUTCOME_DUPLICATE);
 
-            return $this->answer();
+            return $this->answer($requiresActivation);
         }
 
         try {
-            $user = DB::transaction(fn (): User => $this->createUser($request, $email));
+            $user = DB::transaction(fn (): User => $this->createUser($request, $email, $requiresActivation));
         } catch (QueryException $e) {
             if ($this->isUniqueViolation($e)) {
                 ExternalRegistrationLog::record($email, ExternalRegistrationLog::OUTCOME_DUPLICATE);
 
-                return $this->answer();
+                return $this->answer($requiresActivation);
             }
 
             Log::error('external_register.persist_failed', [
@@ -60,15 +61,17 @@ final class ExternalRegistrationService
 
         event(new Registered($user));
 
+        if (! $user->is_active) {
+            app(RegistrationConfirmationService::class)->send($user);
+        }
+
         ExternalRegistrationLog::record($email, ExternalRegistrationLog::OUTCOME_CREATED, null, $user->id);
 
-        return $this->answer();
+        return $this->answer($requiresActivation);
     }
 
-    private function createUser(ExternalRegisterRequest $request, string $email): User
+    private function createUser(ExternalRegisterRequest $request, string $email, bool $requiresActivation): User
     {
-        $requiresActivation = (bool) Setting::get('registration_requires_activation', false);
-
         return User::create([
             'name' => Str::squish($request->string('name')->toString()),
             'email' => $email,
@@ -123,11 +126,15 @@ final class ExternalRegistrationService
      *
      * @return array{status: int, message: string}
      */
-    private function answer(): array
+    private function answer(bool $requiresActivation): array
     {
+        $message = $requiresActivation
+            ? __('Registration received successfully! Check your email to confirm your account, then log in.')
+            : __('Registration received successfully! Log in with the email and password you provided.');
+
         return [
             'status' => 201,
-            'message' => __('Registration received successfully! Log in with the email and password you provided.'),
+            'message' => $message,
         ];
     }
 }

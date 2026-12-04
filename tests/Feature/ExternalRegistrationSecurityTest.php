@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Mail\ConfirmRegistration;
 use App\Models\ExternalRegistrationLog;
 use App\Models\User;
 use App\Support\EmbedToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class ExternalRegistrationSecurityTest extends TestCase
@@ -32,6 +34,8 @@ class ExternalRegistrationSecurityTest extends TestCase
 
     public function test_valid_submission_creates_a_non_master_account_and_audits_it(): void
     {
+        Mail::fake();
+
         $response = $this->postExternal($this->payload());
 
         $response->assertCreated()->assertJson(['success' => true]);
@@ -42,7 +46,11 @@ class ExternalRegistrationSecurityTest extends TestCase
         $this->assertTrue($user->registered_via_external_form);
         $this->assertNotNull($user->terms_accepted_at);
         $this->assertSame('+55', $user->phone_country_code);
-        $this->assertTrue($user->is_active);
+        // Confirmation is required by default: the account only unlocks after
+        // the signed link in the email is clicked.
+        $this->assertFalse($user->is_active);
+
+        Mail::assertSent(ConfirmRegistration::class, fn (ConfirmRegistration $mail): bool => $mail->hasTo('maria@empresa.com.br'));
 
         $this->assertDatabaseHas('external_registration_logs', [
             'user_id' => $user->id,

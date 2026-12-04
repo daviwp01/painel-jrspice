@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\RecaptchaVerifier;
+use App\Services\RegistrationConfirmationService;
 use App\Support\ThrottleKeys;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -63,7 +64,7 @@ class RegisteredUserController extends Controller
             'terms.accepted' => __('You must accept the Privacy Policy and authorize contact by email and WhatsApp.'),
         ]);
 
-        $requiresActivation = Setting::get('registration_requires_activation', false);
+        $requiresActivation = (bool) Setting::get('registration_requires_activation', true);
 
         $user = User::create([
             'name' => $request->name,
@@ -91,7 +92,9 @@ class RegisteredUserController extends Controller
             return redirect(route('dashboard', absolute: false));
         }
 
-        return redirect()->route('login')->with('status', __('Registration successful! Your account is now pending administrator approval. You will receive access shortly.'));
+        app(RegistrationConfirmationService::class)->send($user);
+
+        return redirect()->route('login')->with('status', __('Registration successful! Check your email to confirm your account before logging in.'));
     }
 
     /**
