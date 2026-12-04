@@ -101,7 +101,7 @@ final class ContractArrivalSyncService
         $updated = [];
 
         foreach ($contracts as $contract) {
-            $arrival = $this->arrivalForContainer($arrivalsByUpper, $contract->container_number);
+            $arrival = $this->arrivalForContract($arrivalsByUpper, $allReferences, $contract->container_number);
 
             if ($arrival === null) {
                 continue;
@@ -118,15 +118,31 @@ final class ContractArrivalSyncService
     }
 
     /**
-     * @param  array<string, string>  $arrivalsByUpper
+     * @param  array<string, string>  $arrivalsByUpper  uppercase physical container → Y-m-d
+     * @param  list<string>  $references  booking / B/L / container numbers on the shipment
      */
-    private function arrivalForContainer(array $arrivalsByUpper, ?string $containerNumber): ?string
+    private function arrivalForContract(array $arrivalsByUpper, array $references, ?string $containerNumber): ?string
     {
-        if ($containerNumber === null || $containerNumber === '') {
+        if ($containerNumber === null || trim($containerNumber) === '') {
             return null;
         }
 
-        return $arrivalsByUpper[strtoupper($containerNumber)] ?? null;
+        $upper = strtoupper(trim($containerNumber));
+
+        if (isset($arrivalsByUpper[$upper])) {
+            return $arrivalsByUpper[$upper];
+        }
+
+        // The contract stores a shipment-level reference (booking / B/L) rather
+        // than the physical container: the arrival belongs to the whole
+        // shipment, so the latest container arrival applies.
+        foreach ($references as $reference) {
+            if (strtoupper($reference) === $upper) {
+                return $arrivalsByUpper === [] ? null : max($arrivalsByUpper);
+            }
+        }
+
+        return null;
     }
 
     /**

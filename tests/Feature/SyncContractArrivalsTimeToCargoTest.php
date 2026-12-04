@@ -111,6 +111,30 @@ class SyncContractArrivalsTimeToCargoTest extends TestCase
         $this->assertNull($contract->fresh()->eta_date);
     }
 
+    public function test_booking_referenced_contract_receives_container_arrival(): void
+    {
+        $this->configureTimeToCargo();
+
+        // Shipment tracked by booking; the physical container is a different
+        // number, so arrivals are keyed by the container — not the booking.
+        $payload = $this->shipmentsList();
+        $payload['data']['data'][0]['tracked_item']['track_number'] = '276480501';
+        $payload['data']['data'][0]['tracked_item']['track_number_type'] = 'booking';
+        $payload['data']['data'][0]['tracked_item']['data']['data']['containers'][0]['number'] = 'MRSU2173763';
+        $payload['data']['data'][0]['tracked_item']['data']['data']['references']['booking_numbers'] = ['276480501'];
+
+        Http::fake([
+            self::BASE.'/shipments*' => Http::response($payload),
+        ]);
+
+        $contract = $this->makeContract('276480501');
+        $contract->forceFill(['eta_date' => '2027-01-31'])->save();
+
+        $this->artisan('tracking:sync-arrivals')->assertExitCode(0);
+
+        $this->assertSame('2026-11-20', $contract->fresh()->eta_date?->toDateString());
+    }
+
     public function test_tracktainer_driver_still_uses_tracktainer_path(): void
     {
         config()->set('tracking.aggregator', [
