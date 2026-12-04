@@ -88,12 +88,7 @@ class SyncContractArrivals extends Command
 
                     foreach ($sync->syncShipment($attributes, persist: ! $dryRun) as $change) {
                         $updated[] = $change;
-                        $this->line(sprintf(
-                            '  contrato #%d (%s) eta_date → %s',
-                            $change['contract_id'],
-                            $change['container'],
-                            $change['eta_date'],
-                        ));
+                        $this->line($this->describeChange($change));
                     }
                 }
 
@@ -193,14 +188,14 @@ class SyncContractArrivals extends Command
                         continue;
                     }
 
-                    foreach ($sync->syncFromNormalized($references, $extracted['arrivals'], persist: ! $dryRun) as $change) {
+                    foreach ($sync->syncFromNormalized(
+                        $references,
+                        $extracted['arrivals'],
+                        persist: ! $dryRun,
+                        departure: $extracted['departure'] ?? null,
+                    ) as $change) {
                         $updated[] = $change;
-                        $this->line(sprintf(
-                            '  contrato #%d (%s) eta_date → %s',
-                            $change['contract_id'],
-                            $change['container'],
-                            $change['eta_date'],
-                        ));
+                        $this->line($this->describeChange($change));
                     }
                 }
 
@@ -276,5 +271,21 @@ class SyncContractArrivals extends Command
         }
 
         return now('UTC')->subDays(self::LOOKBACK_ON_FIRST_RUN_DAYS);
+    }
+
+    /**
+     * @param  array{contract_id: int, container: string, eta_date?: string, etd_date?: string}  $change
+     */
+    private function describeChange(array $change): string
+    {
+        $field = array_key_exists('etd_date', $change) ? 'etd_date' : 'eta_date';
+
+        return sprintf(
+            '  contrato #%d (%s) %s → %s',
+            $change['contract_id'],
+            $change['container'],
+            $field,
+            $change[$field],
+        );
     }
 }

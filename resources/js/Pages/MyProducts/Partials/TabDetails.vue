@@ -3,10 +3,11 @@ import { getBcp47Locale } from '@/Utils/locale';
 import { ref, computed } from 'vue';
 import {
   FileText, Download, Calendar, Info,
-  FileImage, FileVideo, Ship, MapPin, ArrowRight, Navigation,
+  FileImage, FileVideo, Ship, ArrowRight, Navigation,
   DollarSign, Tag, UserCheck, Truck, AlertCircle, Eye
 } from 'lucide-vue-next';
 import MediaPreviewModal from '@/Components/MediaPreviewModal.vue';
+import ShipmentRouteStops from '@/Components/ShipmentRouteStops.vue';
 import { getStatusConfig } from '@/Utils/contracts';
 import { useShipmentRoute } from '@/Composables/useShipmentRoute';
 
@@ -17,11 +18,14 @@ const props = defineProps({
 });
 
 const {
-  originPort, finalDestination, effectiveEtd, effectiveEta, shipmentProgress,
-  trackingSituationKey, isDate, formatDate,
+  effectiveEtd, effectiveEta, shipmentProgress,
+  trackingSituationKey, vesselName, isDate, formatDate,
 } = useShipmentRoute(() => props.process, () => props.tracking);
 
 const progress = computed(() => shipmentProgress.value);
+
+const items = computed(() => (Array.isArray(props.process?.items) ? props.process.items : []));
+const isMultiItem = computed(() => items.value.length > 1);
 
 defineEmits(['go-tracking']);
 
@@ -84,7 +88,7 @@ const formatSize = (bytes) => {
             <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest">{{ $t('Contract Information') }}</h2>
             <p class="text-xs font-semibold text-slate-500 mt-0.5">
               {{ $t('Contract No.') }} <span class="font-bold text-slate-800 font-mono">{{ process.contract_number }}</span>
-              <span v-if="process.register_number"> · {{ $t('Reg') }}: <span class="font-mono text-slate-700">{{ process.register_number }}</span></span>
+              <span v-if="process.register_number && !isMultiItem"> · {{ $t('Reg') }}: <span class="font-mono text-slate-700">{{ process.register_number }}</span></span>
             </p>
           </div>
 
@@ -100,8 +104,8 @@ const formatSize = (bytes) => {
           </div>
         </div>
 
-        <!-- 1. Produto & Valores -->
-        <div class="bg-slate-50/80 rounded-2xl p-4 border border-slate-150/80 grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <!-- 1. Produto & Valores (contrato com um só item) -->
+        <div v-if="!isMultiItem" class="bg-slate-50/80 rounded-2xl p-4 border border-slate-150/80 grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div class="sm:col-span-2">
             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
               <Tag class="w-3 h-3 text-slate-400" /> {{ $t('Product') }}
@@ -127,6 +131,71 @@ const formatSize = (bytes) => {
           </div>
         </div>
 
+        <!-- 1. Produtos & Valores (contrato com vários itens — cada item com seus valores) -->
+        <div v-else class="bg-slate-50/80 rounded-2xl p-4 border border-slate-150/80 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                <Tag class="w-3 h-3 text-slate-400" /> {{ $t('Products') }}
+              </p>
+              <p class="text-base font-black text-slate-800 mt-1">{{ items.length }}</p>
+            </div>
+            <div>
+              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ $t('Quantity') }}</p>
+              <p class="text-sm font-bold text-slate-800 mt-1">
+                {{ process.quantity_tons ? Number(process.quantity_tons).toLocaleString(getBcp47Locale()) : '—' }} {{ $t('Tons') }}
+              </p>
+            </div>
+            <div>
+              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                <DollarSign class="w-3 h-3 text-emerald-500" /> {{ $t('Total Value') }}
+              </p>
+              <p class="text-sm font-black text-emerald-700 mt-1">{{ formatCurrency(process.sales_usd) }}</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto -mx-1 px-1">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200">
+                  <th class="py-2 pr-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ $t('Product') }}</th>
+                  <th class="py-2 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ $t('Reg') }}</th>
+                  <th class="py-2 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-right">{{ $t('Quantity') }}</th>
+                  <th class="py-2 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-right">{{ $t('Price/ton US$') }}</th>
+                  <th class="py-2 pl-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-right">{{ $t('Total Value') }}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr v-for="item in items" :key="item.id">
+                  <td class="py-2.5 pr-3 text-sm font-semibold text-slate-800">{{ item.product?.name || '—' }}</td>
+                  <td class="py-2.5 px-3 text-sm font-mono text-slate-500">{{ item.register_number || '—' }}</td>
+                  <td class="py-2.5 px-3 text-sm font-bold text-slate-800 text-right tabular-nums whitespace-nowrap">
+                    {{ Number(item.quantity_tons).toLocaleString(getBcp47Locale(), { maximumFractionDigits: 3 }) }}
+                  </td>
+                  <td class="py-2.5 px-3 text-sm text-slate-600 text-right tabular-nums whitespace-nowrap">
+                    {{ formatCurrency(item.price_per_ton_usd) }}
+                  </td>
+                  <td class="py-2.5 pl-3 text-sm font-black text-emerald-700 text-right tabular-nums whitespace-nowrap">
+                    {{ formatCurrency(item.sales_usd) }}
+                  </td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr class="border-t-2 border-slate-200">
+                  <td colspan="2" class="py-2.5 pr-3 text-[10px] font-black uppercase tracking-wider text-slate-400">{{ $t('Total Value') }}</td>
+                  <td class="py-2.5 px-3 text-sm font-black text-slate-800 text-right tabular-nums whitespace-nowrap">
+                    {{ Number(process.quantity_tons).toLocaleString(getBcp47Locale(), { maximumFractionDigits: 3 }) }}
+                  </td>
+                  <td class="px-3"></td>
+                  <td class="py-2.5 pl-3 text-sm font-black text-emerald-700 text-right tabular-nums whitespace-nowrap">
+                    {{ formatCurrency(process.sales_usd) }}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
         <!-- 2. Grid de Detalhes Completo -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 pt-1">
           <div>
@@ -142,7 +211,7 @@ const formatSize = (bytes) => {
             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ $t('Scheduled Departure (ETD)') }}</p>
             <p class="text-sm font-bold text-slate-700 mt-0.5 flex items-center gap-1.5">
               <Calendar class="w-4 h-4 text-blue-500" />
-              {{ formatDate(process.etd_date) }}
+              {{ isDate(effectiveEtd) ? formatDate(effectiveEtd) : '—' }}
             </p>
           </div>
           <div>
@@ -212,20 +281,7 @@ const formatSize = (bytes) => {
             </button>
           </div>
 
-          <div class="flex justify-between items-start gap-4">
-            <div>
-              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-[8px] font-black text-blue-400 uppercase tracking-wider">{{ $t('Origin') }}</span>
-              <h4 class="text-xs font-bold text-slate-200 mt-1 flex items-center gap-1.5">
-                <MapPin class="w-3.5 h-3.5 text-blue-400 shrink-0" />{{ originPort }}
-              </h4>
-            </div>
-            <div class="text-right">
-              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[8px] font-black text-emerald-400 uppercase tracking-wider">{{ $t('Destination') }}</span>
-              <h4 class="text-xs font-bold text-slate-200 mt-1 flex items-center gap-1.5 justify-end">
-                {{ finalDestination }}<MapPin class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              </h4>
-            </div>
-          </div>
+          <ShipmentRouteStops :process="process" :tracking="tracking" />
 
           <div class="py-6 px-4 relative">
             <div class="relative h-1 bg-slate-800 rounded-full">
@@ -247,8 +303,8 @@ const formatSize = (bytes) => {
               {{ $t('Status') }}: <span class="text-slate-200 ml-1 font-bold">{{ $t(trackingSituationKey) }}</span>
             </div>
             <div class="flex items-center gap-1.5 font-mono">
-              <Calendar class="w-3.5 h-3.5 text-rose-400" />
-              <span>{{ $t('ETD') }}: {{ isDate(effectiveEtd) ? formatDate(effectiveEtd) : '—' }}</span>
+              <Ship class="w-3.5 h-3.5 text-blue-400" />
+              <span>{{ vesselName || '—' }}</span>
             </div>
           </div>
         </div>

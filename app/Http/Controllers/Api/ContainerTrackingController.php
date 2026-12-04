@@ -109,7 +109,7 @@ class ContainerTrackingController extends Controller
 
         $cached = $cache->get($cacheKey);
         if (is_array($cached)) {
-            $this->persistEta($contract, $cached);
+            $this->persistTrackingDates($contract, $cached);
 
             return $cached;
         }
@@ -129,41 +129,55 @@ class ContainerTrackingController extends Controller
             $cache->put($cacheKey, $payload, (int) config('tracking.cache.ttl', 60));
         }
 
-        $this->persistEta($contract, $payload);
+        $this->persistTrackingDates($contract, $payload);
 
         return $payload;
     }
 
     /**
      * The live lookup is the same carrier truth the webhook/polling job uses —
-     * write destination.eta onto the contract so "Meus Produtos" and the admin
-     * list stop showing a stale date after the carrier revises its forecast.
+     * write destination.eta and origin.departure onto the contract so "Meus
+     * Produtos" and the admin list stop showing stale dates after the carrier
+     * revises them. Tracker beats the manual ETA/ETD.
      *
      * @param  array<string, mixed>  $payload
      */
-    private function persistEta(?Contract $contract, array $payload): void
+    private function persistTrackingDates(?Contract $contract, array $payload): void
     {
         if ($contract === null || ($payload['state'] ?? null) !== TrackingDataDTO::STATE_OK) {
             return;
         }
 
-        $eta = data_get($payload, 'destination.eta');
+        $container = trim((string) $contract->container_number);
 
-        if (! is_string($eta) || $eta === '') {
+        if ($container === '') {
             return;
         }
 
-        $date = substr($eta, 0, 10);
+        $eta = $this->validDate(data_get($payload, 'destination.eta'));
+        $etd = $this->validDate(data_get($payload, 'origin.departure'));
 
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
+        if ($eta === null && $etd === null) {
             return;
         }
 
         $this->arrivalSync->syncFromNormalized(
-            array_filter([(string) $contract->container_number]),
-            [strtoupper((string) $contract->container_number) => $date],
+            [$container],
+            $eta !== null ? [strtoupper($container) => $eta] : [],
             persist: true,
+            departure: $etd,
         );
+    }
+
+    private function validDate(mixed $value): ?string
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        $date = substr($value, 0, 10);
+
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : null;
     }
 
     /**

@@ -27,8 +27,9 @@ final class TimeToCargoArrivalExtractor
 
     /**
      * @param  array<string, mixed>  $data  TimeToCargo tracking `data` object
-     * @return array{references: list<string>, arrivals: array<string, string>}
-     *                                                                   arrivals keyed by uppercase container number → Y-m-d.
+     * @return array{references: list<string>, arrivals: array<string, string>, departure: string|null}
+     *                                                                   arrivals keyed by uppercase container number → Y-m-d;
+     *                                                                   departure is the carrier POL date (real embarque) → Y-m-d.
      */
     public function extract(array $data): array
     {
@@ -78,6 +79,8 @@ final class TimeToCargoArrivalExtractor
         return [
             'references' => array_values(array_unique($references)),
             'arrivals' => $arrivals,
+            'departure' => $this->dateOnly(data_get($data, 'summary.pol.date'))
+                ?? $this->dateOnly(data_get($data, 'summary.origin.date')),
         ];
     }
 

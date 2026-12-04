@@ -254,4 +254,35 @@ class ContractArrivalSyncTest extends TestCase
         $this->assertCount(1, $updated);
         $this->assertNull($contract->fresh()->eta_date);
     }
+
+    public function test_etd_attribute_overwrites_manual_etd_and_propagates_to_items(): void
+    {
+        $contract = $this->makeContract(null);
+        $contract->forceFill(['etd_date' => '2026-12-01'])->saveQuietly();
+
+        $product = \App\Models\ContractProduct::firstOrCreate(
+            ['normalized_name' => 'alhogranulado'],
+            ['name' => 'Alho Granulado'],
+        );
+        \App\Models\ContractItem::create([
+            'contract_id' => $contract->id,
+            'position' => 1,
+            'product_id' => $product->id,
+            'quantity_tons' => 10,
+            'sales_usd' => 20000,
+            'etd_date' => '2026-06-01',
+        ]);
+
+        $updated = $this->sync->syncShipment([
+            'shipment_status' => 'IN_TRANSIT',
+            'shipment_number' => 'MAEU1234567',
+            'etd' => '2026-09-24T13:38:00',
+            'containers' => [],
+        ]);
+
+        $this->assertCount(1, $updated);
+        $this->assertArrayHasKey('etd_date', $updated[0]);
+        $this->assertSame('2026-09-24', $contract->fresh()->etd_date?->toDateString());
+        $this->assertSame('2026-09-24', $contract->items()->first()->etd_date?->toDateString());
+    }
 }

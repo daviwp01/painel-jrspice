@@ -58,6 +58,18 @@ final class ContractArrivalSyncService
             }
         }
 
+        $departure = $this->normalizeDate($attributes['etd'] ?? null);
+
+        if ($departure !== null) {
+            foreach ($contracts as $contract) {
+                $change = $this->applyDeparture($contract, $departure, $persist);
+
+                if ($change !== null) {
+                    $updated[] = $change;
+                }
+            }
+        }
+
         return $updated;
     }
 
@@ -67,10 +79,17 @@ final class ContractArrivalSyncService
      * @param  list<string>  $references  booking / B/L / container numbers on the shipment
      * @param  array<string, string>  $arrivals  uppercase container number → Y-m-d
      * @param  bool  $persist  false = dry-run
-     * @return list<array{contract_id: int, container: string, eta_date: string}>
+     * @param  string|null  $departure  carrier POL date (real embarque) → Y-m-d; tracker beats the manual ETD
+     * @return list<array{contract_id: int, container: string, eta_date?: string, etd_date?: string}>
+     *                                                                            Contracts that were updated (or would be, when $persist is false).
      */
-    public function syncFromNormalized(array $references, array $arrivals, bool $persist = true): array
-    {
+    public function syncFromNormalized(
+        array $references,
+        array $arrivals,
+        bool $persist = true,
+        ?string $departure = null,
+    ): array {
+        $departure = $this->normalizeDate($departure);
         $arrivalsByUpper = [];
 
         foreach ($arrivals as $container => $date) {
@@ -111,6 +130,16 @@ final class ContractArrivalSyncService
 
             if ($change !== null) {
                 $updated[] = $change;
+            }
+        }
+
+        if ($departure !== null) {
+            foreach ($contracts as $contract) {
+                $change = $this->applyDeparture($contract, $departure, $persist);
+
+                if ($change !== null) {
+                    $updated[] = $change;
+                }
             }
         }
 
@@ -158,7 +187,7 @@ final class ContractArrivalSyncService
 
         if ($persist) {
             $contract->forceFill(['eta_date' => $arrival])->saveQuietly();
-            $this->propagateToItems($contract, $arrival);
+            $this->propagateToItems($contract, 'eta_date', $arrival);
         }
 
         return [
@@ -169,14 +198,50 @@ final class ContractArrivalSyncService
     }
 
     /**
-     * The tracker always wins over a manually applied ETA — on the contract and
+     * @return array{contract_id: int, container: string, etd_date: string}|null
+     */
+    private function applyDeparture(Contract $contract, string $departure, bool $persist): ?array
+    {
+        $current = $contract->etd_date?->toDateString();
+
+        if ($current === $departure) {
+            return null;
+        }
+
+        if ($persist) {
+            $contract->forceFill(['etd_date' => $departure])->saveQuietly();
+            $this->propagateToItems($contract, 'etd_date', $departure);
+        }
+
+        return [
+            'contract_id' => $contract->id,
+            'container' => $contract->container_number,
+            'etd_date' => $departure,
+        ];
+    }
+
+    /**
+     * The tracker always wins over a manually applied date — on the contract and
      * on every item. The admin list reads COALESCE(items.eta_date,
      * contracts.eta_date), so leaving an item behind would keep hiding the
      * tracker value on screen.
      */
-    private function propagateToItems(Contract $contract, string $arrival): void
+    private function propagateToItems(Contract $contract, string $column, string $date): void
     {
-        $contract->items()->update(['eta_date' => $arrival]);
+        $contract->items()->update([$column => $date]);
+    }
+
+    private function normalizeDate(mixed $value): ?string
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        if (preg_match('/^(\d{4}-\d{2}-\d{2})/', $value, $matches) !== 1) {
+            return null;
+        }
+
+        return $matches[1];
     }
 
     /**

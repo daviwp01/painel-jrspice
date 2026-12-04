@@ -1,10 +1,11 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import {
-  Ship, MapPin, Navigation, Calendar, RefreshCw, CheckCircle,
+  Ship, Navigation, Calendar, RefreshCw, CheckCircle,
   AlertTriangle, Loader2, SearchX, Inbox, ExternalLink,
 } from 'lucide-vue-next';
 import { useShipmentRoute } from '@/Composables/useShipmentRoute';
+import ShipmentRouteStops from '@/Components/ShipmentRouteStops.vue';
 
 const props = defineProps({
   process: { type: Object, required: true },
@@ -18,8 +19,7 @@ const props = defineProps({
 const emit = defineEmits(['refresh']);
 
 const {
-  data, state, isDate, sortedEvents, currentEvent, currentLocation,
-  originPort, finalDestination, arrivalDate, effectiveEtd, effectiveEta,
+  data, state, effectiveEta, effectiveEtd,
   shipmentProgress, remainingDays, trackingSituationKey, vesselName, voyageNumber,
   formatDate,
 } = useShipmentRoute(() => props.process, () => props.tracking);
@@ -71,8 +71,8 @@ const milestones = computed(() => [
   {
     title: 'Scheduled departure (ETD)',
     description: 'Estimated cargo departure date from the origin port.',
-    date: props.process.etd_date,
-    done: Boolean(props.process.etd_date) && new Date(`${props.process.etd_date}T00:00:00`) < new Date(),
+    date: effectiveEtd.value ? String(effectiveEtd.value).slice(0, 10) : null,
+    done: Boolean(effectiveEtd.value) && new Date(`${String(effectiveEtd.value).slice(0, 10)}T00:00:00`) < new Date(),
   },
   {
     title: 'Scheduled arrival (ETA)',
@@ -193,37 +193,7 @@ const carrierName = computed(() => data.value?.carrier_name || props.process.shi
           <div class="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none"></div>
 
           <div class="relative z-10 space-y-8">
-            <div class="flex justify-between items-start gap-4">
-              <div class="min-w-0">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-[9px] font-black text-blue-400 uppercase tracking-wider">{{ $t('Where it is now') }}</span>
-                <h4 class="text-sm font-bold text-slate-100 mt-1.5 flex items-center gap-2">
-                  <MapPin class="w-4 h-4 text-blue-400 shrink-0" />
-                  <span class="truncate">{{ currentLocation || $t('Awaiting carrier data') }}</span>
-                </h4>
-                <p class="text-[10px] font-bold text-slate-500 font-mono uppercase mt-1">
-                  <template v-if="currentEvent">
-                    {{ $t(currentEvent.description) }} · {{ formatDate(currentEvent.date) }}
-                  </template>
-                  <template v-else>—</template>
-                </p>
-              </div>
-
-              <div class="text-right min-w-0">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[9px] font-black text-emerald-400 uppercase tracking-wider">{{ $t('Final destination') }}</span>
-                <h4 class="text-sm font-bold text-slate-100 mt-1.5 flex items-center gap-2 justify-end">
-                  <span class="truncate">{{ finalDestination }}</span>
-                  <MapPin class="w-4 h-4 text-emerald-400 shrink-0" />
-                </h4>
-                <p class="text-[10px] font-bold text-slate-500 font-mono uppercase mt-1">
-                  {{ $t('Arrival') }}: {{ isDate(arrivalDate) ? formatDate(arrivalDate) : '—' }}
-                </p>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-3 -mt-4 pt-3 border-t border-slate-800/60 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              <span>{{ $t('Origin') }}: {{ originPort }}</span>
-              <span>{{ $t('ETD') }}: {{ isDate(effectiveEtd) ? formatDate(effectiveEtd) : '—' }}</span>
-            </div>
+            <ShipmentRouteStops :process="process" :tracking="tracking" />
 
             <div class="py-8 px-6 relative">
               <div class="relative h-1 bg-slate-800 rounded-full">

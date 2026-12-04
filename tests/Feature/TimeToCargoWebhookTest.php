@@ -100,7 +100,10 @@ class TimeToCargoWebhookTest extends TestCase
                         ['status_code' => 'CDD', 'date' => '2026-11-20T08:00:00', 'actual' => true],
                     ],
                 ]],
-                'summary' => ['pod' => ['date' => '2026-11-20T08:00:00']],
+                'summary' => [
+                    'pol' => ['date' => '2026-09-24T13:38:00'],
+                    'pod' => ['date' => '2026-11-20T08:00:00'],
+                ],
                 'references' => ['booking_numbers' => [], 'bill_of_lading_numbers' => []],
             ],
         ];
@@ -115,6 +118,7 @@ class TimeToCargoWebhookTest extends TestCase
             ->assertJsonPath('ok', true);
 
         $this->assertSame('2026-11-20', $contract->fresh()->eta_date?->toDateString());
+        $this->assertSame('2026-09-24', $contract->fresh()->etd_date?->toDateString());
     }
 
     public function test_invalid_signature_is_rejected(): void

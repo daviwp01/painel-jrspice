@@ -281,7 +281,7 @@ class ContainerTrackingTest extends TestCase
         ]);
 
         $contract = $this->makeContract('MAEU1234567');
-        $contract->forceFill(['eta_date' => null])->saveQuietly();
+        $contract->forceFill(['eta_date' => null, 'etd_date' => null])->saveQuietly();
         $master = User::factory()->master()->create();
 
         $this->actingAs($master)
@@ -290,7 +290,9 @@ class ContainerTrackingTest extends TestCase
             ->assertJsonPath('state', 'ok')
             ->assertJsonPath('destination.eta', '2026-04-15 08:00:00');
 
-        $this->assertSame('2026-04-15', $contract->fresh()->eta_date?->toDateString());
+        $fresh = $contract->fresh();
+        $this->assertSame('2026-04-15', $fresh->eta_date?->toDateString());
+        $this->assertSame('2026-03-10', $fresh->etd_date?->toDateString());
     }
 
     public function test_contract_endpoint_overwrites_stale_eta_with_newer_forecast(): void

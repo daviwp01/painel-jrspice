@@ -122,17 +122,39 @@ class SyncContractArrivalsTimeToCargoTest extends TestCase
         $payload['data']['data'][0]['tracked_item']['track_number_type'] = 'booking';
         $payload['data']['data'][0]['tracked_item']['data']['data']['containers'][0]['number'] = 'MRSU2173763';
         $payload['data']['data'][0]['tracked_item']['data']['data']['references']['booking_numbers'] = ['276480501'];
+        $payload['data']['data'][0]['tracked_item']['data']['data']['summary']['pol'] = ['date' => '2026-09-24T13:38:00'];
 
         Http::fake([
             self::BASE.'/shipments*' => Http::response($payload),
         ]);
 
         $contract = $this->makeContract('276480501');
-        $contract->forceFill(['eta_date' => '2027-01-31'])->save();
+        $contract->forceFill(['eta_date' => '2027-01-31', 'etd_date' => '2026-12-01'])->save();
 
         $this->artisan('tracking:sync-arrivals')->assertExitCode(0);
 
-        $this->assertSame('2026-11-20', $contract->fresh()->eta_date?->toDateString());
+        $fresh = $contract->fresh();
+        $this->assertSame('2026-11-20', $fresh->eta_date?->toDateString());
+        $this->assertSame('2026-09-24', $fresh->etd_date?->toDateString());
+    }
+
+    public function test_manual_etd_is_overwritten_by_tracker_departure(): void
+    {
+        $this->configureTimeToCargo();
+
+        $payload = $this->shipmentsList();
+        $payload['data']['data'][0]['tracked_item']['data']['data']['summary']['pol'] = ['date' => '2026-09-24T13:38:00'];
+
+        Http::fake([
+            self::BASE.'/shipments*' => Http::response($payload),
+        ]);
+
+        $contract = $this->makeContract();
+        $contract->forceFill(['etd_date' => '2026-12-01'])->save();
+
+        $this->artisan('tracking:sync-arrivals')->assertExitCode(0);
+
+        $this->assertSame('2026-09-24', $contract->fresh()->etd_date?->toDateString());
     }
 
     public function test_tracktainer_driver_still_uses_tracktainer_path(): void

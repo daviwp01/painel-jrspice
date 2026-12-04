@@ -69,9 +69,10 @@ export function useShipmentRoute(processSource, trackingSource) {
     /**
      * Dates come from the carrier when it reports them, otherwise from the
      * contract. Using only the contract made the bar sit at 0% even with a live
-     * ETA on the screen.
+     * ETA on the screen — and a manual ETD forecast would hide the real
+     * embarque date, so the carrier departure wins over the contract too.
      */
-    const effectiveEtd = computed(() => process.value.etd_date || data.value?.origin?.departure || null);
+    const effectiveEtd = computed(() => data.value?.origin?.departure || process.value.etd_date || null);
     const effectiveEta = computed(() => arrivalDate.value);
 
     const shipmentProgress = computed(() =>

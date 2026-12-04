@@ -111,6 +111,7 @@ class TimeToCargoWebhookController extends Controller
             array_values(array_unique([...$references, ...$extracted['references']])),
             $extracted['arrivals'],
             persist: true,
+            departure: $extracted['departure'] ?? null,
         );
     }
 
