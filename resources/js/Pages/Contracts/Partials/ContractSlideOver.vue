@@ -207,9 +207,19 @@ const shippingCompanyOptions = ['HMM', 'Evergreen', 'Maersk', 'CMA CGM', 'Hapag 
 const toDateInput = (value) => (value ? String(value).slice(0, 10) : '');
 
 const hydrate = (payload) => {
+  const payloadItems = Array.isArray(payload.items) ? payload.items : [];
+
+  // Every listing renders COALESCE(items.etd, contract.etd): the tracker writes
+  // the items first, so the form must open with those values instead of a
+  // contract-level date a stale manual save may have left behind.
+  const effectiveEtd = payloadItems[0]?.etd_date ?? payload.etd_date;
+  const effectiveEta = payloadItems[0]?.eta_date ?? payload.eta_date;
+
   Object.keys(form.data()).forEach((key) => {
     if (key === 'items') return;
-    const value = payload[key];
+    let value = payload[key];
+    if (key === 'etd_date') value = effectiveEtd;
+    else if (key === 'eta_date') value = effectiveEta;
     if (key === 'video_sent') {
       form.video_sent = Boolean(value);
       return;
@@ -217,7 +227,7 @@ const hydrate = (payload) => {
     form[key] = value === null || value === undefined ? '' : (key.endsWith('_date') || key === 'date' ? toDateInput(value) : value);
   });
 
-  const items = Array.isArray(payload.items) && payload.items.length ? payload.items : [blankItem()];
+  const items = payloadItems.length ? payloadItems : [blankItem()];
   form.items = items.map((item) => ({
     id: item.id ?? null,
     register_number: item.register_number ?? '',
