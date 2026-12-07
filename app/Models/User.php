@@ -38,6 +38,7 @@ class User extends Authenticatable
         'email_clicked_at',
         'registered_via_external_form',
         'form_source',
+        'feira',
         'utm_source',
         'utm_medium',
         'utm_campaign',

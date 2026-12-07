@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendLeadToApolloJob;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\RecaptchaVerifier;
@@ -77,6 +78,7 @@ class RegisteredUserController extends Controller
             'import_experience' => $request->import_experience,
             'import_volume' => $request->import_volume,
             'decision_role' => $request->decision_role,
+            'form_source' => 'system',
             'is_active' => ! $requiresActivation,
             'allowed_pages' => array_values(Setting::get('default_allowed_pages', [])),
             'terms_accepted_at' => now(),
@@ -85,6 +87,8 @@ class RegisteredUserController extends Controller
         RateLimiter::clear(ThrottleKeys::registerByEmail($request->string('email')->toString()));
 
         event(new Registered($user));
+
+        SendLeadToApolloJob::dispatch($user->id);
 
         if ($user->is_active) {
             Auth::login($user);

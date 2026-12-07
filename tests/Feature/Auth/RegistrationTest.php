@@ -6,6 +6,7 @@ use App\Mail\ConfirmRegistration;
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -22,6 +23,7 @@ class RegistrationTest extends TestCase
     public function test_new_users_can_register(): void
     {
         Mail::fake();
+        Queue::fake();
 
         $response = $this->post('/register', [
             'name' => 'Test User',
@@ -47,6 +49,9 @@ class RegistrationTest extends TestCase
         $this->assertFalse($user->is_active);
 
         Mail::assertSent(ConfirmRegistration::class, fn (ConfirmRegistration $mail): bool => $mail->hasTo('test@example.com'));
+
+        $user = \App\Models\User::query()->where('email', 'test@example.com')->sole();
+        Queue::assertPushed(\App\Jobs\SendLeadToApolloJob::class, fn ($job): bool => $job->userId === $user->id);
     }
 
     public function test_registration_skips_confirmation_when_disabled(): void

@@ -158,6 +158,14 @@ height="0" width="0" class="jr-noscript-frame" title="GTM"></iframe></noscript>
                 <div class="jr-error-message" id="error-decision_role" role="alert"></div>
             </div>
 
+            @if(($formSource ?? 'system') === 'events')
+            <div class="jr-form-group">
+                <label for="feira">{{ __('Participated in which trade show?') }}</label>
+                <input type="text" id="feira" name="feira" maxlength="150" autocomplete="off" placeholder="{{ __('Ex: Food Ingredients Expo') }}" required>
+                <div class="jr-error-message" id="error-feira" role="alert"></div>
+            </div>
+            @endif
+
             <div class="jr-form-group">
                 <div class="jr-terms">
                     <input type="checkbox" id="terms" name="terms" value="1" required>

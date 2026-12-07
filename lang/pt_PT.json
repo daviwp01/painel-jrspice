@@ -1219,5 +1219,8 @@
   "This confirmation link is invalid or has expired.": "Este link de confirmação é inválido ou expirou.",
   "Require Email Confirmation": "Exigir Confirmação de E-mail",
   "When enabled, new registered users receive a confirmation email and can only log in after confirming their address.": "Quando ativado, novos utilizadores registados recebem um e-mail de confirmação e só podem entrar depois de confirmar o endereço.",
-  "Registration received successfully! Check your email to confirm your account, then log in.": "Registo recebido com sucesso! Verifique o seu e-mail para confirmar a sua conta e depois entre."
+  "Registration received successfully! Check your email to confirm your account, then log in.": "Registo recebido com sucesso! Verifique o seu e-mail para confirmar a sua conta e depois entre.",
+  "Participated in which trade show?": "Participou de qual feira?",
+  "Ex: Food Ingredients Expo": "Ex: Food Show São Paulo",
+  "Tell us which trade show you attended.": "Indique em que feira participou."
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Jobs\SendLeadToApolloJob;
 use App\Mail\ConfirmRegistration;
 use App\Models\ExternalRegistrationLog;
 use App\Models\User;
@@ -12,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class ExternalRegistrationSecurityTest extends TestCase
@@ -64,6 +66,51 @@ class ExternalRegistrationSecurityTest extends TestCase
             ->assertForbidden();
 
         $this->assertSame(0, User::count());
+    }
+
+    public function test_events_form_requires_the_fair_field_and_stores_it(): void
+    {
+        Queue::fake();
+        Mail::fake();
+
+        $payload = array_merge($this->payload(), [
+            'email' => 'feira@empresa.com.br',
+            'form_source' => 'events',
+        ]);
+
+        $this->postExternal($payload)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['feira']);
+
+        $this->assertSame(0, User::where('email', 'feira@empresa.com.br')->count());
+
+        $payload['feira'] = 'Food Show São Paulo 2026';
+
+        $this->postExternal($payload)->assertCreated();
+
+        $user = User::query()->where('email', 'feira@empresa.com.br')->sole();
+        $this->assertSame('Food Show São Paulo 2026', $user->feira);
+        $this->assertSame('events', $user->form_source);
+
+        Queue::assertPushed(SendLeadToApolloJob::class, fn (SendLeadToApolloJob $job): bool => $job->userId === $user->id);
+    }
+
+    public function test_system_form_does_not_require_the_fair_field(): void
+    {
+        Queue::fake();
+        Mail::fake();
+
+        $payload = array_merge($this->payload(), [
+            'email' => 'sistema@empresa.com.br',
+            'form_source' => 'system',
+        ]);
+
+        $this->postExternal($payload)->assertCreated();
+
+        $user = User::query()->where('email', 'sistema@empresa.com.br')->sole();
+        $this->assertNull($user->feira);
+
+        Queue::assertPushed(SendLeadToApolloJob::class);
     }
 
     public function test_a_wildcard_origin_allows_any_subdomain(): void
@@ -147,6 +194,7 @@ class ExternalRegistrationSecurityTest extends TestCase
         $payload = $this->payload();
         $payload['form_source'] = 'events';
         $payload['email'] = 'events@empresa.com.br';
+        $payload['feira'] = 'Food Show São Paulo';
 
         $this->withHeader('Origin', 'https://xpice.pt')
             ->withHeader('Referer', 'https://xpice.pt/events?utm_source=feira')

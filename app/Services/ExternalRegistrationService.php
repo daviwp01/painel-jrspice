@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Http\Requests\ExternalRegisterRequest;
+use App\Jobs\SendLeadToApolloJob;
 use App\Models\ExternalRegistrationLog;
 use App\Models\Setting;
 use App\Models\User;
@@ -67,6 +68,8 @@ final class ExternalRegistrationService
 
         ExternalRegistrationLog::record($email, ExternalRegistrationLog::OUTCOME_CREATED, null, $user->id);
 
+        SendLeadToApolloJob::dispatch($user->id);
+
         return $this->answer($requiresActivation);
     }
 
@@ -83,6 +86,7 @@ final class ExternalRegistrationService
             'import_experience' => $request->string('import_experience')->toString(),
             'import_volume' => $request->string('import_volume')->toString(),
             'decision_role' => $request->string('decision_role')->toString(),
+            'feira' => filled($request->input('feira')) ? trim((string) $request->input('feira')) : null,
             'is_active' => ! $requiresActivation,
             'allowed_pages' => array_values((array) Setting::get('default_allowed_pages', [])),
             'registered_via_external_form' => true,

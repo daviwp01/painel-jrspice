@@ -164,6 +164,7 @@
         import_experience: { step: 3, message: 'Selecione uma opção' },
         import_volume: { step: 3, message: 'Selecione uma opção' },
         decision_role: { step: 3, message: 'Selecione uma opção' },
+        feira: { step: 3, message: 'Informe em qual feira você participou' },
         terms: { step: 3, message: 'Você precisa aceitar a Política de Privacidade e autorizar o contato por e-mail e WhatsApp.' }
     };
 
@@ -173,7 +174,8 @@
         password: 64,
         phone: 30,
         company_name: 120,
-        cargo: 120
+        cargo: 120,
+        feira: 150
     };
 
     var PHONE_PATTERN = /^[\d\s()+\-]{8,30}$/;
@@ -395,6 +397,13 @@
             if (!value(field)) { setError(field, FIELDS[field].message); valid = false; }
         });
 
+        // A feira só existe (e só é obrigatória) no formulário /events.
+        if (FORM_SOURCE === 'events') {
+            var feira = value('feira');
+            if (!feira) { setError('feira', FIELDS.feira.message); valid = false; }
+            else if (feira.length > LIMITS.feira) { setError('feira', 'A feira deve ter no máximo 150 caracteres'); valid = false; }
+        }
+
         var terms = document.getElementById('terms');
         if (!terms || !terms.checked) { setError('terms', FIELDS.terms.message); valid = false; }
 
@@ -422,6 +431,7 @@
             import_experience: value('import_experience'),
             import_volume: value('import_volume'),
             decision_role: value('decision_role'),
+            feira: value('feira'),
             g_recaptcha: '',
             terms: document.getElementById('terms').checked ? '1' : '0',
             form_token: TOKEN,

@@ -1185,5 +1185,8 @@
   "This confirmation link is invalid or has expired.": "This confirmation link is invalid or has expired.",
   "Require Email Confirmation": "Require Email Confirmation",
   "When enabled, new registered users receive a confirmation email and can only log in after confirming their address.": "When enabled, new registered users receive a confirmation email and can only log in after confirming their address.",
-  "Registration received successfully! Check your email to confirm your account, then log in.": "Registration received successfully! Check your email to confirm your account, then log in."
+  "Registration received successfully! Check your email to confirm your account, then log in.": "Registration received successfully! Check your email to confirm your account, then log in.",
+  "Participated in which trade show?": "Participated in which trade show?",
+  "Ex: Food Ingredients Expo": "Ex: Food Ingredients Expo",
+  "Tell us which trade show you attended.": "Tell us which trade show you attended."
 }

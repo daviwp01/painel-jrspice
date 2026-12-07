@@ -102,6 +102,7 @@ class ExternalRegisterRequest extends FormRequest
             'form_token' => ['required', 'string', 'max:200'],
             'honeypot' => ['nullable', 'prohibited'],
             'form_source' => ['nullable', 'string', Rule::in(['system', 'events'])],
+            'feira' => ['nullable', 'string', 'max:150', 'required_if:form_source,events'],
             'utm_source' => ['nullable', 'string', 'max:255'],
             'utm_medium' => ['nullable', 'string', 'max:255'],
             'utm_campaign' => ['nullable', 'string', 'max:255'],
@@ -124,6 +125,7 @@ class ExternalRegisterRequest extends FormRequest
             'phone.regex' => __('Enter a valid phone number.'),
             'phone_country_code.regex' => __('Enter a valid country code.'),
             'terms.accepted' => __('You must accept the Privacy Policy and authorize contact by email and WhatsApp.'),
+            'feira.required_if' => __('Tell us which trade show you attended.'),
         ];
     }
 
