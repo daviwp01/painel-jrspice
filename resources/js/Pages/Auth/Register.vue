@@ -256,11 +256,6 @@ const submit = async () => {
     }
 
     form.post(route('register'), {
-        onSuccess: () => {
-            if (typeof window.gtag === 'function') {
-                window.gtag('event', 'sign_up', { method: 'site' });
-            }
-        },
         onFinish: () => {
             form.reset('password', 'password_confirmation');
             // O token já foi gasto: libera uma nova tentativa.

@@ -418,19 +418,6 @@
         }
     }
 
-    // GA4 (gtag): evento sign_up com os parâmetros de campanha. Só dispara
-    // se o snippet estiver na página (GA4_MEASUREMENT_ID configurado).
-    function trackRegistration() {
-        if (typeof window.gtag !== 'function') return;
-
-        var params = { form_source: FORM_SOURCE };
-        var keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid', 'msclkid'];
-        for (var i = 0; i < keys.length; i++) {
-            if (UTM[keys[i]]) params[keys[i]] = UTM[keys[i]];
-        }
-        window.gtag('event', 'sign_up', params);
-    }
-
     function collectPayload() {
         return {
             name: value('name'),
@@ -572,7 +559,6 @@
 
                 if (status === 201 || status === 200) {
                     showAlert('success', body.message || 'Cadastro recebido com sucesso!');
-                    trackRegistration();
                     window.dataLayer = window.dataLayer || [];
                     window.dataLayer.push({
                         event: 'form_registration_success',

@@ -1203,5 +1203,12 @@
   "Registration received successfully! Check your email to confirm your account, then log in.": "¡Registro recibido con éxito! Revisa tu correo para confirmar tu cuenta y luego inicia sesión.",
   "Participated in which trade show?": "¿Participaste en qué feria?",
   "Ex: Food Ingredients Expo": "Ej: Food Ingredients Expo",
-  "Tell us which trade show you attended.": "Indica en qué feria participaste."
+  "Tell us which trade show you attended.": "Indica en qué feria participaste.",
+  "Error 404": "Error 404",
+  "Page Not Found": "Página No Encontrada",
+  "The page you are looking for does not exist or has been moved.": "La página que buscas no existe o ha sido movida.",
+  "Back to Home": "Volver al Inicio",
+  "Error 500": "Error 500",
+  "Something Went Wrong": "Algo Salió Mal",
+  "An unexpected error occurred. Please try again later.": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo más tarde."
 }

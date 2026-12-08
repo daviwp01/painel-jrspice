@@ -70,13 +70,10 @@ class EmbedFormController extends Controller
         // GTM always allowed (bootstrap is inline; container loads from
         // googletagmanager.com; noscript iframe needs frame-src).
         // reCAPTCHA hosts only when verification is enabled.
-        // GA4 (gtag) only when a measurement ID is configured: script comes
-        // from googletagmanager.com, hits fall back to google-analytics.com.
         $recaptcha = app(RecaptchaVerifier::class)->enabled();
         $recaptchaHosts = $recaptcha ? ' https://www.google.com https://www.gstatic.com https://www.recaptcha.net' : '';
-        $gaHosts = filled(config('app.ga4_measurement_id')) ? ' https://www.google-analytics.com https://*.google-analytics.com' : '';
         $gtmHosts = ' https://www.googletagmanager.com';
-        $hosts = $gtmHosts.$recaptchaHosts.$gaHosts;
+        $hosts = $gtmHosts.$recaptchaHosts;
 
         $directives = [
             "default-src 'none'",
