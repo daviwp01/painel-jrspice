@@ -2,6 +2,7 @@
     // O Tag Manager só existe em produção: em dev/local o snippet não é
     // emitido e nada é contabilizado.
     $gtmId = app()->environment('production') ? config('app.gtm_container_id') : null;
+    $ga4Id = config('app.ga4_measurement_id');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -14,6 +15,17 @@
         'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
         })(window,document,'script','dataLayer','{{ $gtmId }}');</script>
         <!-- End Google Tag Manager -->
+        @endif
+
+        @if($ga4Id)
+        <!-- Google tag (GA4) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ $ga4Id }}"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', '{{ $ga4Id }}');
+        </script>
         @endif
 
         <meta charset="utf-8">

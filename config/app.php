@@ -68,6 +68,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Google Analytics 4 — Measurement ID
+    |--------------------------------------------------------------------------
+    |
+    | ID de medição (G-XXXXXXXXXX) do GA4. Vazio = nenhum snippet é emitido.
+    | Quando presente, as páginas carregam o gtag.js e os cadastros disparam
+    | o evento `sign_up` com UTMs e IDs de clique (gclid/fbclid/msclkid).
+    | Não configurar a mesma propriedade também dentro do GTM (duplicaria
+    | os hits).
+    |
+    */
+    'ga4_measurement_id' => env('GA4_MEASUREMENT_ID', ''),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |
