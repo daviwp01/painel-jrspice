@@ -36,6 +36,7 @@ const FILTER_KEYS = [
   'exporter_id', 'importer_id', 'seller_id', 'product_id',
   'status', 'date_from', 'date_to',
   'active_only', 'delayed', 'has_incident', 'pending_commission',
+  'operation', 'company_id',
 ];
 
 const slots = useSlots();
@@ -59,6 +60,8 @@ const draft = reactive({
   delayed: false,
   has_incident: false,
   pending_commission: false,
+  operation: '',
+  company_id: '',
 });
 
 const normalize = (source) => ({
@@ -79,6 +82,8 @@ const normalize = (source) => ({
   delayed: Boolean(source.delayed),
   has_incident: Boolean(source.has_incident),
   pending_commission: Boolean(source.pending_commission),
+  operation: source.operation || '',
+  company_id: source.company_id || '',
 });
 
 const pick = (source) => {
@@ -152,6 +157,11 @@ const toggleStatus = (status) => {
   scheduleApply();
 };
 
+const toggleOperation = (value) => {
+  draft.operation = draft.operation === value ? '' : value;
+  onFieldChange();
+};
+
 const onFieldChange = () => scheduleApply();
 
 const clearAll = () => {
@@ -188,6 +198,8 @@ const chips = computed(() => {
   if (f.importer_id) list.push({ key: 'importer_id', label: trans('Importer'), value: clientName(f.importer_id) });
   if (f.seller_id) list.push({ key: 'seller_id', label: trans('Seller'), value: sellerName(f.seller_id) });
   if (f.product_id) list.push({ key: 'product_id', label: trans('Product'), value: productName(f.product_id) });
+  if (f.operation) list.push({ key: 'operation', label: trans('Type'), value: String(f.operation).toUpperCase() });
+  if (f.company_id) list.push({ key: 'company_id', label: trans('Company'), value: clientName(f.company_id) });
 
   const statuses = Array.isArray(f.status) ? f.status : (f.status ? [f.status] : []);
   statuses.forEach((status) => list.push({ key: 'status', label: trans('Status'), value: status, single: status }));
@@ -375,6 +387,44 @@ const toggleClass = (active, tone = 'blue') => 'inline-flex items-center gap-1.5
                 <SearchableSelect
                   v-model="draft.seller_id"
                   :options="sellers"
+                  :placeholder="$t('All')"
+                  show-all
+                  clearable
+                  @change="onFieldChange"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Operação (portal: EXP/IMP relativo às empresas vinculadas) -->
+          <div v-if="hasField('operation')" class="space-y-3.5">
+            <h3 :class="groupTitleClass">
+              <Building2 class="w-3.5 h-3.5 text-blue-500" />
+              {{ $t('Type') }} &amp; {{ $t('Company') }}
+            </h3>
+            <div>
+              <label :class="labelClass">{{ $t('Type') }}</label>
+              <div class="flex gap-1.5">
+                <button
+                  type="button"
+                  @click="toggleOperation('EXP')"
+                  :class="toggleClass(draft.operation === 'EXP')"
+                  :title="$t('Contracts where the linked company exports')"
+                >EXP</button>
+                <button
+                  type="button"
+                  @click="toggleOperation('IMP')"
+                  :class="toggleClass(draft.operation === 'IMP')"
+                  :title="$t('Contracts where the linked company imports')"
+                >IMP</button>
+              </div>
+            </div>
+            <div>
+              <label :class="labelClass">{{ $t('Company') }}</label>
+              <div class="relative">
+                <SearchableSelect
+                  v-model="draft.company_id"
+                  :options="clients"
                   :placeholder="$t('All')"
                   show-all
                   clearable

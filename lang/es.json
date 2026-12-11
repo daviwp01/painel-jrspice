@@ -1213,5 +1213,7 @@
   "An unexpected error occurred. Please try again later.": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo más tarde.",
   "Linked Companies": "Empresas Vinculadas",
   "This user will see products and contracts of the linked companies.": "Este usuario verá los productos y contratos de las empresas vinculadas.",
-  "The selected company is invalid.": "La empresa seleccionada no es válida."
+  "The selected company is invalid.": "La empresa seleccionada no es válida.",
+  "Contracts where the linked company exports": "Contratos donde la empresa vinculada exporta",
+  "Contracts where the linked company imports": "Contratos donde la empresa vinculada importa"
 }

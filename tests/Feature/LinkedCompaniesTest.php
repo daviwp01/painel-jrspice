@@ -40,9 +40,9 @@ class LinkedCompaniesTest extends TestCase
         $this->companyC = Client::create(['name' => 'Gamma Export', 'type' => 'exporter', 'country' => 'China']);
     }
 
-    private function makeContract(Client $exporter, string $number, string $date = '2026-01-10'): Contract
+    private function makeContract(Client $exporter, string $number, string $date = '2026-01-10', ?Client $importer = null): Contract
     {
-        $importer = Client::firstOrCreate(
+        $importer ??= Client::firstOrCreate(
             ['name' => 'Importer '.$number, 'type' => 'importer'],
             ['country' => 'India'],
         );
@@ -240,5 +240,77 @@ class LinkedCompaniesTest extends TestCase
             ->assertSessionHasErrors('client_ids.0');
 
         $this->assertSame([$this->companyA->id], $user->refresh()->clientIds());
+    }
+
+    public function test_operation_filter_exp_and_imp_follow_the_badge_rule(): void
+    {
+        $zetaImporter = Client::create(['name' => 'Zeta Foods', 'type' => 'importer', 'country' => 'India']);
+        $omegaExporter = Client::create(['name' => 'Omega Spices', 'type' => 'exporter', 'country' => 'China']);
+
+        // Alpha exporta p/ não vinculado → EXP
+        $this->makeContract($this->companyA, '8001', '2026-02-01', $zetaImporter);
+        // Não vinculado exporta p/ Brasbol (vinculada) → IMP
+        $this->makeContract($omegaExporter, '8002', '2026-02-02', $this->companyB);
+        // Ambas as pontas vinculadas → badge IMP (regra do importador vem primeiro)
+        $this->makeContract($this->companyA, '8003', '2026-02-03', $this->companyB);
+
+        $user = $this->userLinkedTo([$this->companyA->id, $this->companyB->id]);
+
+        $this->actingAs($user)
+            ->get(route('my-products.index', ['operation' => 'EXP']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('exportProcesses.total', 1)
+                ->where('exportProcesses.data.0.contract_number', '8001')
+                ->where('activeFilters.operation', 'EXP')
+            );
+
+        // date DESC:8003 (03/02) antes de8002 (02/02)
+        $this->actingAs($user)
+            ->get(route('my-products.index', ['operation' => 'IMP']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('exportProcesses.total', 2)
+                ->where('exportProcesses.data.0.contract_number', '8003')
+                ->where('exportProcesses.data.1.contract_number', '8002')
+            );
+    }
+
+    public function test_company_filter_matches_both_roles(): void
+    {
+        $zetaImporter = Client::create(['name' => 'Zeta Foods', 'type' => 'importer', 'country' => 'India']);
+        $omegaExporter = Client::create(['name' => 'Omega Spices', 'type' => 'exporter', 'country' => 'China']);
+
+        $this->makeContract($this->companyA, '8001', '2026-02-01', $zetaImporter); // Alpha exporta
+        $this->makeContract($omegaExporter, '8002', '2026-02-02', $this->companyA); // Alpha importa
+
+        $user = $this->userLinkedTo([$this->companyA->id]);
+
+        $this->actingAs($user)
+            ->get(route('my-products.index', ['company_id' => $this->companyA->id]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('exportProcesses.total', 2)
+                ->where('activeFilters.company_id', (string) $this->companyA->id)
+            );
+    }
+
+    public function test_quick_search_matches_company_name(): void
+    {
+        $zetaImporter = Client::create(['name' => 'Zeta Foods', 'type' => 'importer', 'country' => 'India']);
+        $omegaExporter = Client::create(['name' => 'Omega Spices', 'type' => 'exporter', 'country' => 'China']);
+
+        $this->makeContract($this->companyA, '8001', '2026-02-01', $zetaImporter); // exportadora Alpha Export
+        $this->makeContract($omegaExporter, '8002', '2026-02-02', $this->companyB);
+
+        $user = $this->userLinkedTo([$this->companyA->id, $this->companyB->id]);
+
+        $this->actingAs($user)
+            ->get(route('my-products.index', ['search' => 'Alpha']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('exportProcesses.total', 1)
+                ->where('exportProcesses.data.0.contract_number', '8001')
+            );
     }
 }

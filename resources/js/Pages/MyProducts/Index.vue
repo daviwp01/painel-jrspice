@@ -15,14 +15,16 @@ const props = defineProps({
   statusOptions: { type: Array, default: () => [] },
   contractProducts: { type: Array, default: () => [] },
   countries: { type: Array, default: () => [] },
+  linkedCompanies: { type: Array, default: () => [] },
 });
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
 
 // Groups shown in the client portal. Exporter/importer/seller, logistics delay
-// and commission filtering are internal concerns.
-const filterFields = ['identification', 'goods', 'status', 'situation'];
+// and commission filtering are internal concerns. "operation" = filtros EXP/IMP
+// e empresa vinculada (relativos ao vínculo do usuário).
+const filterFields = ['identification', 'operation', 'goods', 'status', 'situation'];
 const situationItems = ['active', 'incident'];
 
 // Empresas vinculadas ao usuário (pivot client_user). O backend já garante o
@@ -134,6 +136,7 @@ const changePage = (url) => {
           :status-options="statusOptions"
           :contract-products="contractProducts"
           :countries="countries"
+          :clients="linkedCompanies"
         />
 
         <div class="overflow-x-auto flex-1 relative">
