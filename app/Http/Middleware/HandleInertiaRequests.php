@@ -32,7 +32,13 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user(),
+                // client_ids = todas as empresas vinculadas (pivot client_user).
+                // Enviado como array puro (sem setAttribute no model) para que
+                // nenhum save posterior tente gravar uma coluna inexistente.
+                'user' => $request->user() === null ? null : array_merge(
+                    $request->user()->toArray(),
+                    ['client_ids' => $request->user()->clientIds()],
+                ),
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

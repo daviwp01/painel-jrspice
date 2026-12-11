@@ -61,7 +61,7 @@ const form = useForm({
     import_experience: props.user.import_experience || '',
     import_volume: props.user.import_volume || '',
     decision_role: props.user.decision_role || '',
-    client_id: props.user.client_id || '',
+    client_ids: props.user.client_ids || (props.user.client_id ? [props.user.client_id] : []),
     is_master: Boolean(props.user.is_master),
     is_active: Boolean(props.user.is_active !== undefined ? props.user.is_active : true),
     allowed_pages: (Array.isArray(props.user.allowed_pages) && props.user.allowed_pages.length > 0) 
@@ -223,22 +223,21 @@ const isFormValid = computed(() => {
                                 <Building2 class="w-5 h-5" />
                             </div>
                             <div>
-                                <h3 class="text-lg font-bold text-slate-800 tracking-tight">{{ $t('Linked Company') }}</h3>
-                                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">{{ $t('This user will see products and contracts of the linked company.') }}</p>
+                                <h3 class="text-lg font-bold text-slate-800 tracking-tight">{{ $t('Linked Companies') }}</h3>
+                                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">{{ $t('This user will see products and contracts of the linked companies.') }}</p>
                             </div>
                         </div>
                         <div class="p-6">
                             <div class="max-w-xl">
                                 <SearchableSelect
-                                    v-model="form.client_id"
+                                    v-model="form.client_ids"
                                     :options="clients"
+                                    multiple
                                     placeholder="Search company..."
                                     :clearable="true"
                                     direction="down"
-                                    @change="(v) => { form.client_id = v ?? null; }"
-                                    @clear="() => { form.client_id = null; }"
                                 />
-                                <InputError class="mt-2" :message="form.errors.client_id" />
+                                <InputError class="mt-2" :message="form.errors.client_ids || form.errors['client_ids.*']" />
                             </div>
                         </div>
                     </div>

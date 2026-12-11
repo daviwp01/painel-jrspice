@@ -5,7 +5,7 @@ import CountryFlag from '@/Components/CountryFlag.vue';
 import { trans } from 'laravel-vue-i18n';
 
 const props = defineProps({
-    modelValue: [String, Number],
+    modelValue: [String, Number, Array],
     options: {
         type: Array,
         default: () => []
@@ -17,6 +17,14 @@ const props = defineProps({
     label: String,
     icon: [Object, Function], // Lucide icon component
     disabled: {
+        type: Boolean,
+        default: false
+    },
+    /**
+     * Seleção múltipla: emite Array de ids, mantém o painel aberto após cada
+     * escolha e renderiza um chip por opção selecionada no gatilho.
+     */
+    multiple: {
         type: Boolean,
         default: false
     },
@@ -147,16 +155,62 @@ const selectOption = (option) => {
         emit('locked-click', option);
         return;
     }
+
+    if (props.multiple) {
+        const current = Array.isArray(props.modelValue) ? [...props.modelValue] : [];
+        const index = current.findIndex((id) => id == option.id);
+
+        if (index >= 0) {
+            current.splice(index, 1);
+        } else {
+            current.push(option.id);
+        }
+
+        emit('update:modelValue', current);
+        emit('change', current);
+        return;
+    }
+
     emit('update:modelValue', option.id);
     emit('change', option.id);
     closeDropdown();
 };
 
+const removeOption = (option) => {
+    const current = Array.isArray(props.modelValue) ? [...props.modelValue] : [];
+    const index = current.findIndex((id) => id == option.id);
+
+    if (index >= 0) {
+        current.splice(index, 1);
+    }
+
+    emit('update:modelValue', current);
+    emit('change', current);
+};
+
 const selectedOption = computed(() => {
+    if (props.multiple) return null;
     return props.options.find(opt => opt.id == props.modelValue);
 });
 
+const selectedOptions = computed(() => {
+    if (!props.multiple) return [];
+    const ids = Array.isArray(props.modelValue) ? props.modelValue : [];
+    return props.options.filter(opt => ids.some(id => id == opt.id));
+});
+
+const isSelected = (option) => {
+    if (props.multiple) {
+        const ids = Array.isArray(props.modelValue) ? props.modelValue : [];
+        return ids.some(id => id == option.id);
+    }
+    return props.modelValue == option.id;
+};
+
 const hasValue = computed(() => {
+    if (props.multiple) {
+        return Array.isArray(props.modelValue) && props.modelValue.length > 0;
+    }
     const value = props.modelValue;
     return value !== null && value !== undefined && value !== '';
 });
@@ -215,8 +269,8 @@ const resolveFlagName = (option) => {
 };
 const clearOption = (e) => {
     e.stopPropagation();
-    emit('update:modelValue', null);
-    emit('change', null);
+    emit('update:modelValue', props.multiple ? [] : null);
+    emit('change', props.multiple ? [] : null);
     emit('clear');
     closeDropdown();
 };
@@ -260,17 +314,44 @@ const clearOption = (e) => {
                 disabled ? 'opacity-50 cursor-not-allowed' : ''
             ]"
         >
-            <div class="flex items-center gap-2 overflow-hidden min-w-0 flex-1">
-                <span v-if="!selectedOption" class="text-slate-500 text-sm font-medium uppercase truncate">{{ $t(placeholder) }}</span>
-                <div v-else class="flex items-center gap-2 overflow-hidden min-w-0">
-                    <CountryFlag v-if="withFlag" :name="selectedOption.name" :code="resolveFlagName(selectedOption)" class-name="w-4 h-3 object-cover rounded-sm border border-slate-800/10" />
-                    <span :class="[variant === 'dark' ? 'text-slate-200' : 'text-slate-800']" class="text-sm font-bold uppercase truncate">{{ selectedOption.name }}</span>
+            <div class="flex items-center gap-2 overflow-hidden min-w-0 flex-1" :class="multiple ? 'flex-wrap' : ''">
+                <!-- Múltipla: chips das empresas selecionadas -->
+                <template v-if="multiple">
+                    <span v-if="!hasValue" class="text-slate-500 text-sm font-medium uppercase truncate">{{ $t(placeholder) }}</span>
                     <span
-                        v-if="selectedOption.type"
-                        class="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider"
-                        :class="variant === 'dark' ? 'bg-white/10 text-slate-300' : 'bg-slate-100 text-slate-500'"
-                    >{{ typeLabel(selectedOption) }}</span>
-                </div>
+                        v-for="opt in selectedOptions"
+                        :key="opt.id"
+                        class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-blue-50 border border-blue-100 max-w-full"
+                    >
+                        <span class="text-sm font-bold uppercase truncate text-slate-800">{{ opt.name }}</span>
+                        <span
+                            v-if="opt.type"
+                            class="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-white text-slate-500 border border-slate-200"
+                        >{{ typeLabel(opt) }}</span>
+                        <button
+                            type="button"
+                            @click.stop="removeOption(opt)"
+                            class="p-0.5 rounded text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
+                            :aria-label="$t('Clear')"
+                            :title="$t('Clear')"
+                        >
+                            <X class="w-3 h-3" />
+                        </button>
+                    </span>
+                </template>
+                <!-- Única: valor atual -->
+                <template v-else>
+                    <span v-if="!selectedOption" class="text-slate-500 text-sm font-medium uppercase truncate">{{ $t(placeholder) }}</span>
+                    <div v-else class="flex items-center gap-2 overflow-hidden min-w-0">
+                        <CountryFlag v-if="withFlag" :name="selectedOption.name" :code="resolveFlagName(selectedOption)" class-name="w-4 h-3 object-cover rounded-sm border border-slate-800/10" />
+                        <span :class="[variant === 'dark' ? 'text-slate-200' : 'text-slate-800']" class="text-sm font-bold uppercase truncate">{{ selectedOption.name }}</span>
+                        <span
+                            v-if="selectedOption.type"
+                            class="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider"
+                            :class="variant === 'dark' ? 'bg-white/10 text-slate-300' : 'bg-slate-100 text-slate-500'"
+                        >{{ typeLabel(selectedOption) }}</span>
+                    </div>
+                </template>
             </div>
             <div class="flex items-center gap-1 shrink-0">
                 <button
@@ -340,7 +421,7 @@ const clearOption = (e) => {
                         ? 'border-transparent text-slate-500 hover:bg-red-50 hover:text-red-600'
                         : 'bg-blue-600 text-white shadow-md'"
                 >
-                    <span class="text-xs font-bold uppercase tracking-wide">{{ $t('No company') }}</span>
+                    <span class="text-xs font-bold uppercase tracking-wide">{{ multiple ? $t('Clear') : $t('No company') }}</span>
                     <Check v-if="!hasValue" class="w-3.5 h-3.5 text-white stroke-[3]" />
                 </div>
 
@@ -350,7 +431,7 @@ const clearOption = (e) => {
                     @click="selectOption(option)"
                     :class="[
                         'flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer transition-all group mb-0.5',
-                        modelValue == option.id 
+                        isSelected(option)
                             ? 'bg-blue-600 text-white shadow-md' 
                             : (variant === 'dark' ? 'text-slate-400 hover:bg-white/5 hover:text-white' : 'text-slate-600 hover:bg-blue-50 hover:text-blue-700'),
                         option.is_locked ? 'opacity-40 grayscale cursor-default border border-dashed border-slate-800 bg-black/10' : ''
@@ -362,13 +443,13 @@ const clearOption = (e) => {
                         <span
                             v-if="option.type"
                             class="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider"
-                            :class="modelValue == option.id
+                            :class="isSelected(option)
                                 ? 'bg-white/20 text-white'
                                 : (option.type === 'exporter' ? 'bg-blue-50 text-blue-600' : 'bg-emerald-50 text-emerald-600')"
                         >{{ typeLabel(option) }}</span>
                     </div>
                     <Lock v-if="option.is_locked" class="w-3 h-3 text-slate-500 group-hover:text-blue-400 transition-colors" />
-                    <Check v-else-if="modelValue == option.id" class="w-3.5 h-3.5 text-white stroke-[3]" />
+                    <Check v-else-if="isSelected(option)" class="w-3.5 h-3.5 text-white stroke-[3]" />
                 </div>
 
                 <!-- Empty State -->

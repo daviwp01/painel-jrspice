@@ -25,11 +25,26 @@ const user = computed(() => page.props.auth?.user);
 const filterFields = ['identification', 'goods', 'status', 'situation'];
 const situationItems = ['active', 'incident'];
 
+// Empresas vinculadas ao usuário (pivot client_user). O backend já garante o
+// escopo do listado; aqui serve só para o badge IMP/EXP.
+const linkedClientIds = computed(() => {
+  const u = user.value;
+  if (!u) return [];
+  if (Array.isArray(u.client_ids) && u.client_ids.length) {
+    return u.client_ids.map(Number);
+  }
+  return u.client_id ? [Number(u.client_id)] : [];
+});
+
 const getOperationSigla = (process) => {
-  if (user.value?.client_id && process.importer_id === user.value.client_id) {
+  const ids = linkedClientIds.value;
+  const importerId = process.importer_id != null ? Number(process.importer_id) : null;
+  const exporterId = process.exporter_id != null ? Number(process.exporter_id) : null;
+
+  if (ids.length && importerId && ids.includes(importerId)) {
     return { sigla: 'IMP', label: 'Import', class: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
   }
-  if (user.value?.client_id && process.exporter_id === user.value.client_id) {
+  if (ids.length && exporterId && ids.includes(exporterId)) {
     return { sigla: 'EXP', label: 'Export', class: 'bg-blue-50 text-blue-700 border-blue-200' };
   }
   return { sigla: 'IMP', label: 'Import', class: 'bg-emerald-50 text-emerald-700 border-emerald-200' };

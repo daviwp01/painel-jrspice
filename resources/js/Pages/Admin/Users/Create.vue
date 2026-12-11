@@ -45,7 +45,7 @@ const form = useForm({
     password_confirmation: '',
     phone: '',
     company_name: '',
-    client_id: '',
+    client_ids: [],
     is_master: false,
     allowed_pages: Array.isArray(props.default_allowed_pages) ? [...props.default_allowed_pages] : [],
 });
@@ -197,22 +197,21 @@ const isFormValid = computed(() => {
                                 <Building2 class="w-5 h-5" />
                             </div>
                             <div>
-                                <h3 class="text-lg font-bold text-slate-800 tracking-tight">{{ $t('Linked Company') }}</h3>
-                                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">{{ $t('This user will see products and contracts of the linked company.') }}</p>
+                                <h3 class="text-lg font-bold text-slate-800 tracking-tight">{{ $t('Linked Companies') }}</h3>
+                                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">{{ $t('This user will see products and contracts of the linked companies.') }}</p>
                             </div>
                         </div>
                         <div class="p-6">
                             <div class="max-w-xl">
                                 <SearchableSelect
-                                    v-model="form.client_id"
+                                    v-model="form.client_ids"
                                     :options="clients"
+                                    multiple
                                     placeholder="Search company..."
                                     :clearable="true"
                                     direction="down"
-                                    @change="(v) => { form.client_id = v ?? null; }"
-                                    @clear="() => { form.client_id = null; }"
                                 />
-                                <InputError class="mt-2" :message="form.errors.client_id" />
+                                <InputError class="mt-2" :message="form.errors.client_ids || form.errors['client_ids.*']" />
                             </div>
                         </div>
                     </div>

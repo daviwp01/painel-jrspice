@@ -1195,5 +1195,8 @@
   "Back to Home": "Back to Home",
   "Error 500": "Error 500",
   "Something Went Wrong": "Something Went Wrong",
-  "An unexpected error occurred. Please try again later.": "An unexpected error occurred. Please try again later."
+  "An unexpected error occurred. Please try again later.": "An unexpected error occurred. Please try again later.",
+  "Linked Companies": "Linked Companies",
+  "This user will see products and contracts of the linked companies.": "This user will see products and contracts of the linked companies.",
+  "The selected company is invalid.": "The selected company is invalid."
 }

@@ -80,7 +80,8 @@ class Contract extends Model
 
     /**
      * Contracts the given user may see: masters see everything; everyone else
-     * only sees contracts of their linked company (exporter or importer).
+     * only sees contracts of their linked companies (exporter or importer) —
+     * one user may be linked to several companies (client_user pivot).
      *
      * Shared by the Eloquent scope and the portal's query-builder listing so
      * the two paths can never drift apart. `$prefix` qualifies the columns
@@ -97,15 +98,17 @@ class Contract extends Model
             return;
         }
 
-        if ($user->client_id === null) {
+        $clientIds = $user->clientIds();
+
+        if ($clientIds === []) {
             $query->whereRaw('1 = 0');
 
             return;
         }
 
-        $query->where(function ($q) use ($user, $exporter, $importer) {
-            $q->where($exporter, $user->client_id)
-                ->orWhere($importer, $user->client_id);
+        $query->where(function ($q) use ($clientIds, $exporter, $importer) {
+            $q->whereIn($exporter, $clientIds)
+                ->orWhereIn($importer, $clientIds);
         });
     }
 

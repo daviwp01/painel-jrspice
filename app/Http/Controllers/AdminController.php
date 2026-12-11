@@ -187,9 +187,14 @@ class AdminController extends Controller
             'import_volume' => ['nullable', 'string', 'max:255'],
             'decision_role' => ['nullable', 'string', 'max:255'],
             'client_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('clients', 'id')],
+            'client_ids' => ['nullable', 'array'],
+            'client_ids.*' => ['integer', \Illuminate\Validation\Rule::exists('clients', 'id')],
         ], [
             'company_name.not_regex' => __('The company name cannot contain numbers or email addresses.'),
+            'client_ids.*.exists' => __('The selected company is invalid.'),
         ]);
+
+        $clientIds = $this->resolveClientIds($request);
 
         $user = User::create([
             'name' => $request->name,
@@ -201,7 +206,7 @@ class AdminController extends Controller
             'import_experience' => $request->import_experience,
             'import_volume' => $request->import_volume,
             'decision_role' => $request->decision_role,
-            'client_id' => $request->input('client_id') ?: null,
+            'client_id' => $clientIds[0] ?? null,
             'is_active' => $request->boolean('is_active', true),
             'tenant_id' => $request->input('tenant_id'),
             'allowed_pages' => $request->input('allowed_pages', []),
@@ -209,6 +214,8 @@ class AdminController extends Controller
 
         $user->is_master = $request->boolean('is_master', false);
         $user->save();
+
+        $user->clients()->sync($clientIds);
 
         return redirect()->route('admin.users.index')->with('success', __('User created successfully.'));
     }
@@ -219,6 +226,8 @@ class AdminController extends Controller
     public function usersEdit(User $user)
     {
         $allPages = \App\Models\DashboardPage::where('is_active', true)->orderBy('order')->get();
+
+        $user->setAttribute('client_ids', $user->clientIds());
 
         return \Inertia\Inertia::render('Admin/Users/Edit', [
             'user' => $user,
@@ -251,6 +260,8 @@ class AdminController extends Controller
             'import_volume' => ['nullable', 'string', 'max:255'],
             'decision_role' => ['nullable', 'string', 'max:255'],
             'client_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('clients', 'id')],
+            'client_ids' => ['nullable', 'array'],
+            'client_ids.*' => ['integer', \Illuminate\Validation\Rule::exists('clients', 'id')],
         ];
 
         if ($request->filled('new_password')) {
@@ -259,6 +270,7 @@ class AdminController extends Controller
 
         $request->validate($rules, [
             'company_name.not_regex' => __('The company name cannot contain numbers or email addresses.'),
+            'client_ids.*.exists' => __('The selected company is invalid.'),
         ]);
 
         if ($user->id === $request->user()->id) {
@@ -266,6 +278,8 @@ class AdminController extends Controller
                 return back()->with('error', __('You cannot remove your own master status or deactivate yourself.'));
             }
         }
+
+        $clientIds = $this->resolveClientIds($request);
 
         $userData = [
             'name' => $request->name,
@@ -276,7 +290,7 @@ class AdminController extends Controller
             'import_experience' => $request->import_experience,
             'import_volume' => $request->import_volume,
             'decision_role' => $request->decision_role,
-            'client_id' => $request->input('client_id') ?: null,
+            'client_id' => $clientIds[0] ?? null,
             'allowed_pages' => $request->input('allowed_pages', []),
         ];
 
@@ -289,6 +303,8 @@ class AdminController extends Controller
         $user->is_active = $request->boolean('is_active');
         $user->save();
 
+        $user->clients()->sync($clientIds);
+
         if ($user->id === $request->user()->id && $request->filled('new_password')) {
             Auth::logout();
             $request->session()->invalidate();
@@ -298,6 +314,24 @@ class AdminController extends Controller
         }
 
         return redirect()->route('admin.users.index')->with('success', __('User updated successfully.'));
+    }
+
+    /**
+     * Ids das empresas vindas do formulário: client_ids (seleção múltipla)
+     * ou, por compatibilidade, o antigo client_id único.
+     *
+     * @return list<int>
+     */
+    private function resolveClientIds(Request $request): array
+    {
+        $ids = array_map('intval', (array) $request->input('client_ids', []));
+        $ids = array_values(array_filter($ids));
+
+        if ($ids === [] && $request->filled('client_id')) {
+            $ids = [(int) $request->input('client_id')];
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /**

@@ -1210,5 +1210,8 @@
   "Back to Home": "Volver al Inicio",
   "Error 500": "Error 500",
   "Something Went Wrong": "Algo Salió Mal",
-  "An unexpected error occurred. Please try again later.": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo más tarde."
+  "An unexpected error occurred. Please try again later.": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo más tarde.",
+  "Linked Companies": "Empresas Vinculadas",
+  "This user will see products and contracts of the linked companies.": "Este usuario verá los productos y contratos de las empresas vinculadas.",
+  "The selected company is invalid.": "La empresa seleccionada no es válida."
 }

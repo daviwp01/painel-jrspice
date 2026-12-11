@@ -115,20 +115,51 @@ class User extends Authenticatable
     }
 
     /**
+     * Empresas vinculadas (N:N via client_user). Um usuário pode estar
+     * vinculado a várias empresas e enxerga os contratos de todas.
+     */
+    public function clients(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Client::class, 'client_user', 'user_id', 'client_id');
+    }
+
+    /**
+     * Ids de todas as empresas do usuário: pivot + legado users.client_id
+     * (usuários antigos criados antes do pivot continuam funcionando).
+     *
+     * @return list<int>
+     */
+    public function clientIds(): array
+    {
+        $ids = $this->clients()
+            ->pluck('clients.id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        if ($this->client_id !== null && ! in_array((int) $this->client_id, $ids, true)) {
+            $ids[] = (int) $this->client_id;
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
      * Meus Produtos só aparece quando o usuário está vinculado a uma empresa
      * que tenha ao menos um contrato (exportador ou importador). Vale para
      * masters também: sem vínculo, não há o que ver no portal.
      */
     public function canSeeMyProducts(): bool
     {
-        if ($this->client_id === null) {
+        $ids = $this->clientIds();
+
+        if ($ids === []) {
             return false;
         }
 
         return Contract::query()
-            ->where(function ($q) {
-                $q->where('exporter_id', $this->client_id)
-                    ->orWhere('importer_id', $this->client_id);
+            ->where(function ($q) use ($ids) {
+                $q->whereIn('exporter_id', $ids)
+                    ->orWhereIn('importer_id', $ids);
             })
             ->exists();
     }
@@ -139,12 +170,14 @@ class User extends Authenticatable
             return true;
         }
 
-        if ($this->client_id === null) {
+        $ids = $this->clientIds();
+
+        if ($ids === []) {
             return false;
         }
 
-        return $contract->exporter_id === $this->client_id
-            || $contract->importer_id === $this->client_id;
+        return ($contract->exporter_id !== null && in_array((int) $contract->exporter_id, $ids, true))
+            || ($contract->importer_id !== null && in_array((int) $contract->importer_id, $ids, true));
     }
 
     public static function getImportExperienceOptions(): array
