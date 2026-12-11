@@ -234,13 +234,13 @@ const formatSize = (bytes) => {
           </div>
         </div>
 
-        <!-- 3. Rastreio DHL -->
-        <div v-if="process.dhl_number" class="pt-3 border-t border-slate-100">
+        <!-- 3. Rastreio DHL (sempre visível; traço quando não há número) -->
+        <div class="pt-3 border-t border-slate-100">
           <div class="bg-blue-50/50 border border-blue-100 rounded-xl p-3 flex items-center gap-3 max-w-sm">
             <Truck class="w-5 h-5 text-blue-600 shrink-0" />
             <div>
               <p class="text-[9px] font-bold text-blue-500 uppercase tracking-wider">{{ $t('DHL Document Tracking') }}</p>
-              <p class="text-xs font-bold text-blue-900 font-mono mt-0.5">{{ process.dhl_number }}</p>
+              <p class="text-xs font-bold text-blue-900 font-mono mt-0.5">{{ process.dhl_number || '—' }}</p>
               <p v-if="process.dhl_date" class="text-[9px] text-blue-400">{{ $t('Sent on') }} {{ formatDate(process.dhl_date) }}</p>
             </div>
           </div>
