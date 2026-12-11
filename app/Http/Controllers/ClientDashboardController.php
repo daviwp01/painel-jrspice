@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\AuthorizesContractAccess;
-use App\Models\Client;
 use App\Models\Contract;
 use App\Models\ContractDocument;
 use App\Models\ContractProduct;
@@ -42,12 +41,6 @@ class ClientDashboardController extends Controller
             'statusOptions' => ContractStatus::options(),
             'contractProducts' => $this->contractProducts($user),
             'countries' => $this->countries($user),
-            // Empresas do próprio usuário (vinculadas) para o filtro de empresa
-            // e para os chips — o recorte do portal é o vínculo, não todos os clientes.
-            'linkedCompanies' => Client::whereIn('id', $user->clientIds())
-                ->orderBy('name')
-                ->get(['id', 'name', 'type'])
-                ->values(),
         ]);
     }
 

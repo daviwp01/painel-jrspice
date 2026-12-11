@@ -59,15 +59,13 @@ final class ClientContractService
         'date_to',
         'active_only',
         'has_incident',
-        'operation',
-        'company_id',
     ];
 
     public function paginateForUser(User $user, Request $request, int $perPage = 20): LengthAwarePaginator
     {
         return DB::query()
             ->fromSub($this->baseQuery($user), 'contract_rows')
-            ->tap(fn ($query) => $this->applyFilters($query, $request, $user))
+            ->tap(fn ($query) => $this->applyFilters($query, $request))
             ->tap(fn ($query) => $query
                 ->orderByDesc('date')
                 ->orderByDesc('contract_id')
@@ -107,7 +105,7 @@ final class ClientContractService
     /**
      * @param  \Illuminate\Database\Query\Builder  $query
      */
-    private function applyFilters($query, Request $request, User $user): void
+    private function applyFilters($query, Request $request): void
     {
         $query
             ->when(
@@ -120,14 +118,6 @@ final class ClientContractService
             ->when($request->filled('product_id'), fn ($q) => $q->where('product_id', $request->integer('product_id')))
             ->when($request->filled('date_from'), fn ($q) => $q->whereDate('date', '>=', $request->date('date_from')))
             ->when($request->filled('date_to'), fn ($q) => $q->whereDate('date', '<=', $request->date('date_to')))
-            ->when($request->filled('company_id'), function ($q) use ($request) {
-                $companyId = $request->integer('company_id');
-                $q->where(function ($inner) use ($companyId) {
-                    $inner->where('exporter_id', $companyId)
-                        ->orWhere('importer_id', $companyId);
-                });
-            })
-            ->when($request->filled('operation'), fn ($q) => $this->applyOperationFilter($q, $request->string('operation')->toString(), $user))
             ->when($request->boolean('active_only'), function ($q) {
                 $q->where(function ($inner) {
                     $inner->where('status', '!=', ContractStatus::FINISHED)->orWhereNull('status');
@@ -135,39 +125,6 @@ final class ClientContractService
             })
             ->when($request->boolean('has_incident'), fn ($q) => $q->where('incident', '!=', ''))
             ->when($request->filled('search'), fn ($q) => $this->applySearch($q, $request->string('search')->toString()));
-    }
-
-    /**
-     * FILTRO EXP/IMP relativo às empresas vinculadas do usuário — a mesma
-     * regra do badge da listagem: IMP quando o importador está vinculado
-     * (checado primeiro), EXP quando só o exportador está vinculado.
-     *
-     * @param  \Illuminate\Database\Query\Builder  $query
-     */
-    private function applyOperationFilter($query, string $operation, User $user): void
-    {
-        $linkedIds = $user->clientIds();
-
-        if ($linkedIds === []) {
-            $query->whereRaw('1 = 0');
-
-            return;
-        }
-
-        if ($operation === 'EXP') {
-            $query->whereIn('exporter_id', $linkedIds)
-                ->whereNotIn('importer_id', $linkedIds);
-
-            return;
-        }
-
-        if ($operation === 'IMP') {
-            $query->whereIn('importer_id', $linkedIds);
-
-            return;
-        }
-
-        $query->whereRaw('1 = 0');
     }
 
     /**

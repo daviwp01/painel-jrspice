@@ -15,16 +15,14 @@ const props = defineProps({
   statusOptions: { type: Array, default: () => [] },
   contractProducts: { type: Array, default: () => [] },
   countries: { type: Array, default: () => [] },
-  linkedCompanies: { type: Array, default: () => [] },
 });
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
 
 // Groups shown in the client portal. Exporter/importer/seller, logistics delay
-// and commission filtering are internal concerns. "operation" = filtros EXP/IMP
-// e empresa vinculada (relativos ao vínculo do usuário).
-const filterFields = ['identification', 'operation', 'goods', 'status', 'situation'];
+// and commission filtering are internal concerns.
+const filterFields = ['identification', 'goods', 'status', 'situation'];
 const situationItems = ['active', 'incident'];
 
 // Empresas vinculadas ao usuário (pivot client_user). O backend já garante o
@@ -136,7 +134,6 @@ const changePage = (url) => {
           :status-options="statusOptions"
           :contract-products="contractProducts"
           :countries="countries"
-          :clients="linkedCompanies"
         />
 
         <div class="overflow-x-auto flex-1 relative">
@@ -145,6 +142,7 @@ const changePage = (url) => {
               <tr class="border-b border-slate-100 bg-slate-50">
                 <th class="px-5 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ $t('Date') }}</th>
                 <th class="px-5 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ $t('Contract No.') }}</th>
+                <th class="px-5 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ $t('DHL') }}</th>
                 <th class="px-5 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-center">{{ $t('Type') }}</th>
                 <th class="px-5 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ $t('Product') }}</th>
                 <th class="px-5 py-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">{{ $t('Quantity') }}</th>
@@ -171,6 +169,15 @@ const changePage = (url) => {
                   <span class="text-sm font-bold text-blue-600 group-hover:text-blue-700 transition-colors">
                     {{ contract.contract_number || '—' }}
                   </span>
+                </td>
+
+                <td class="px-5 py-2.5 whitespace-nowrap">
+                  <span
+                    v-if="contract.dhl_number"
+                    class="text-sm font-semibold text-slate-600 font-mono tracking-wide"
+                    :title="$t('DHL Document Tracking')"
+                  >{{ contract.dhl_number }}</span>
+                  <span v-else class="text-sm text-slate-300 font-medium">—</span>
                 </td>
 
                 <td class="px-5 py-2.5 whitespace-nowrap text-center">
@@ -227,7 +234,7 @@ const changePage = (url) => {
               </tr>
 
               <tr v-if="!exportProcesses.data?.length">
-                <td colspan="10" class="px-6 py-20 text-center">
+                <td colspan="11" class="px-6 py-20 text-center">
                   <div class="inline-flex flex-col items-center gap-4">
                     <div class="w-16 h-16 rounded-3xl bg-slate-100 flex items-center justify-center">
                       <Package class="w-8 h-8 text-slate-400" />

@@ -67,6 +67,27 @@ class ClientPortalAccessTest extends TestCase
             );
     }
 
+    public function test_listing_shows_dhl_number_when_present(): void
+    {
+        $this->contract->update(['dhl_number' => 'DHL987654321']);
+
+        $this->actingAs($this->linkedClient)
+            ->get(route('my-products.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('exportProcesses.data.0.dhl_number', 'DHL987654321')
+            );
+
+        $this->contract->update(['dhl_number' => null]);
+
+        $this->actingAs($this->linkedClient)
+            ->get(route('my-products.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('exportProcesses.data.0.dhl_number', null)
+            );
+    }
+
     public function test_multi_item_contract_lists_one_row_per_item(): void
     {
         $productB = ContractProduct::create(['name' => 'Cebola Minced', 'normalized_name' => 'cebolaminced']);
