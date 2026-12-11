@@ -88,6 +88,27 @@ class ClientPortalAccessTest extends TestCase
             );
     }
 
+    public function test_contract_detail_shows_the_same_dhl_as_the_listing(): void
+    {
+        // DHL gravado NO ITEM (logística específica) com o contrato sem DHL:
+        // o detalhe precisa exibir o mesmo número que a listagem mostra.
+        $this->contract->items()->update(['dhl_number' => 'DHL555555555']);
+
+        $this->actingAs($this->linkedClient)
+            ->get(route('my-products.index'))
+            ->assertInertia(fn ($page) => $page
+                ->where('exportProcesses.data.0.dhl_number', 'DHL555555555')
+            );
+
+        $this->actingAs($this->linkedClient)
+            ->get(route('my-products.show', $this->contract))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('MyProducts/Show')
+                ->where('process.dhl_number', 'DHL555555555')
+            );
+    }
+
     public function test_multi_item_contract_lists_one_row_per_item(): void
     {
         $productB = ContractProduct::create(['name' => 'Cebola Minced', 'normalized_name' => 'cebolaminced']);

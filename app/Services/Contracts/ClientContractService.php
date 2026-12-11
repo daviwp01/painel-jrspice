@@ -179,6 +179,12 @@ final class ClientContractService
         $items = $contract->relationLoaded('items') ? $contract->items : collect();
         $firstItem = $items->first();
 
+        // Mesmo precedente da listagem (COALESCE item → contrato): o DHL pode
+        // estar gravado no item ("logística específica"), e o detalhe tem que
+        // mostrar o mesmo número que a listagem exibiu.
+        $dhlNumber = $items->first(fn ($item): bool => filled($item->dhl_number))?->dhl_number
+            ?? $contract->dhl_number;
+
         return [
             'id' => $contract->id,
             'date' => $contract->date?->toDateString(),
@@ -189,7 +195,7 @@ final class ClientContractService
             'etd_date' => $contract->etd_date?->toDateString(),
             'eta_date' => $contract->eta_date?->toDateString(),
             'dhl_date' => $contract->dhl_date?->toDateString(),
-            'dhl_number' => $contract->dhl_number,
+            'dhl_number' => $dhlNumber,
             'container_number' => $contract->container_number,
             'shipping_company' => $contract->shipping_company,
             'incident' => $contract->incident,
